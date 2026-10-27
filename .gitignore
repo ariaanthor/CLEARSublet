@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Pilot responses never go to GitHub (D-09)
+data/responses/*
+!data/responses/.gitkeep
+
+# Word lock files
+~$*.docx

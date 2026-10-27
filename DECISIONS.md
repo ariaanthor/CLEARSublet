@@ -1,0 +1,86 @@
+# Design decisions
+
+Each entry records what was decided, why, and what it traces to: **Problem**, **Related work**, **Pilot feedback**, or **Course concept**. The status is *locked* (from the proposal), *decided*, *proposed* (needs confirmation), or *open*.
+
+---
+
+### D-01 Priced allocation (DGS) instead of a better listing board — *locked*
+- **What:** Model listings and subletters as a bipartite matching market. Compute market-clearing prices and an assignment with the DGS ascending auction.
+- **Why:** The surplus is lost at allocation, not discovery. Under FCFS the earliest respondent wins regardless of who values the unit most.
+- **Traces to:**
+  - *Problem:* the GroupMe/Discord "first reply wins" process.
+  - *Related work:* Homey, Subleasier, SublettingU, and SubleaseIV all reduce search friction, but none of them compute an allocation.
+  - *Course concept:* E&K Ch. 10 and Worksheet 4.2.
+
+### D-02 Unit demand, integer valuations, quasilinear utility — *locked*
+- **What:** Each subletter gets at most one listing. Valuations are whole dollars per month, and payoff = value − price.
+- **Why:** A summer sublet is a one-unit decision. Integer values make the auction terminate in unit steps. This is the course's standard treatment of the model.
+- **Traces to:** *Problem* (one place per person) and *Course concept* (E&K Ch. 10).
+
+### D-03 Raise prices on a minimal over-demanded set — *locked*
+- **What:** Each DGS round raises prices only on the neighborhood of a *minimal* over-demanded set, not on any constricted set.
+- **Why:** This guarantees the final prices are the minimum clearing prices, which equal VCG prices, so a respondent has no incentive to misreport. The textbook "any constricted set" rule doesn't guarantee minimum prices. `tests/test_dgs.py::test_dgs_prices_equal_vcg` checks this property.
+- **Verified 2026-10-27:** DGS prices equal independently computed VCG prices on all 500 random test instances; 299 of them have at least one price above its floor.
+- **Counter-check:** raising prices on a coarser constricted set (every listing anyone demands) over-priced 32 of the same 500 instances. For example, one listing cleared at $1,060 against a VCG price of $950. The test catches this, so the minimal-set rule matters in practice, not just in theory.
+- **How the minimal set is found:** Start from the listings reachable by alternating paths from unmatched buyers. Then repeatedly drop a listing whenever what remains still contains an over-demanded subset, using Hall's theorem: a set has one iff the buyers who demand only inside it can't all be matched.
+- **Traces to:** *Related work:* Demange, Gale & Sotomayor (1986) and Leonard (1983).
+
+### D-04 Edge iff date overlap ≥ 30 days — *proposed*
+- **What:** A buyer and a listing are connected only if their date ranges overlap by at least `MIN_OVERLAP_DAYS = 30`.
+- **Why:** A sublet that covers less than about a month is unlikely to be acceptable to either side. The threshold is a config value so E3 can vary graph density.
+- **Traces to:** *Problem* (sublets are date-constrained). **Needs confirmation.**
+
+### D-05 Rent floors are reserve prices; a missing floor is 0.85 × posted rent — *proposed*
+- **What:** Run DGS on net values w = v − f with prices starting at 0. Reported price = f + p′. A blank floor becomes `round(0.85 × posted_rent)`.
+- **Why:** The proposal's listing form collects a floor, and sublessors under-price out of urgency. The 0.85 figure needs a citation; otherwise call it an assumption and rely on the E4 sensitivity sweep (0.80 / 0.85 / 0.90 / 1.00).
+- **Traces to:** *Problem* (protecting the sublessor's minimum).
+
+### D-06 FCFS baseline: actual submission order and 1,000 random orders — *proposed*
+- **What:** Each arriving buyer takes the remaining compatible listing with the highest v − posted rent, if that payoff is ≥ 0, with ties going to the lowest listing id. Report the actual submission-order outcome (as in the proposal) and the distribution over 1,000 seeded random orders.
+- **Why:** One order is a single anecdote. The distribution shows whether the gap is systematic. FCFS with random arrival is random serial dictatorship at fixed prices.
+- **Traces to:**
+  - *Problem:* this is what a GroupMe post implements.
+  - *Related work:* Abdulkadiroğlu & Sönmez (1998).
+
+### D-07 Valuation input and default anchor — *open*
+- **What:** How subletters enter values (slider, number input, or both) and what the default is (blank vs. posted rent).
+- **Why:** A posted-rent default anchors responses. A blank field avoids the anchor but is harder to answer. The skeleton uses a blank number input plus "not interested."
+- **Traces to:** to be settled by *pilot feedback*.
+
+### D-08 Pilot runs locally, in person, on the author's laptop — *decided 2026-10-27*
+- **What:** No cloud deployment for the pilot. Participants use the app on the author's laptop.
+- **Why:**
+  - Streamlit Community Cloud's filesystem resets on restart, so SQLite responses would be lost.
+  - In-person sessions also support the think-aloud protocol.
+- **Traces to:** the *Users & feedback* protocol.
+- **Open follow-up:** how the wider 10–15 person survey is collected (more in-person sessions, or a Google Form imported into the database).
+
+### D-09 Privacy: pseudonymous IDs, no PII, responses kept out of git — *decided*
+- **What:**
+  - Respondents get a random `R-xxxxxx` ID, and no names or emails are collected.
+  - The valuation page carries a one-line consent note.
+  - `data/responses/` is git-ignored.
+- **Why:** This is a class project with student participants, and the repository will be pushed to GitHub.
+- **Traces to:** the *Users* population.
+
+### D-10 Single Streamlit app with SQLite storage — *decided*
+- **What:** A single Streamlit app with three pages (List / Value / Results) and an admin "Run market" button, backed by a SQLite file.
+- **Why:** It matches the proposal's three-screen design. It needs no accounts, payments, or live feed (non-goals). It is fast to iterate on between pilot sessions.
+- **Traces to:** *Problem* scope (a static-batch prototype).
+
+### D-11 Accelerated price steps and augmenting-path matching — *decided*
+- **What:**
+  - Each DGS round raises the minimal over-demanded set S by the number of unit steps until some buyer in S's constricted set becomes indifferent to a listing outside S, instead of always raising by 1.
+  - Maximum matchings use simple augmenting paths (Kuhn's algorithm) rather than Hopcroft–Karp.
+- **Why:**
+  - Prices are in whole dollars, so unit steps would mean hundreds of near-identical rounds.
+  - While S's constricted buyers keep the same demand sets, no subset of S changes status, so S stays a minimal over-demanded set and the skipped unit rounds would all have been identical.
+  - `tests/test_dgs.py::test_accelerated_steps_match_unit_steps` confirms both give the same prices and surplus.
+  - The round log becomes readable (one row per distinct round), which suits the network figure.
+  - At 5–15 nodes per side, Kuhn's algorithm is fast and much simpler to explain than Hopcroft–Karp.
+- **Traces to:** *Course concept* (Worksheet 4.2 DGS, unchanged outcome); a practical constraint of the report figures.
+
+### D-12 Missing and negative net values become 0 in the padded matrix — *decided*
+- **What:** In the square, dummy-padded net-value matrix, a pair with no date-overlap edge, or with value below the floor, gets net value 0. If DGS or the optimal assignment pairs a buyer with such a listing, the buyer is reported as unassigned.
+- **Why:** A 0 entry is equivalent to the buyer's outside option of staying unassigned, so total surplus and minimum prices are unchanged. It keeps the matrix square and lets the dummy-padding argument from E&K Ch. 10 apply directly.
+- **Traces to:** *Course concept* (dummy nodes for unequal sides).

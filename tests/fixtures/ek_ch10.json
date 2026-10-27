@@ -1,0 +1,18 @@
+{
+  "source": "Easley & Kleinberg, Networks, Crowds, and Markets, Ch. 10 (sellers a, b, c; buyers x, y, z). Floors and posted rents are 0, so net values equal valuations.",
+  "listings": [
+    {"id": "a", "name": "a", "start": "2027-05-15", "end": "2027-08-15", "posted_rent": 0, "floor": 0},
+    {"id": "b", "name": "b", "start": "2027-05-15", "end": "2027-08-15", "posted_rent": 0, "floor": 0},
+    {"id": "c", "name": "c", "start": "2027-05-15", "end": "2027-08-15", "posted_rent": 0, "floor": 0}
+  ],
+  "buyers": [
+    {"id": "x", "start": "2027-05-15", "end": "2027-08-15", "values": {"a": 12, "b": 4, "c": 2}},
+    {"id": "y", "start": "2027-05-15", "end": "2027-08-15", "values": {"a": 8, "b": 7, "c": 6}},
+    {"id": "z", "start": "2027-05-15", "end": "2027-08-15", "values": {"a": 7, "b": 5, "c": 2}}
+  ],
+  "expected": {
+    "assignment": {"x": "a", "y": "c", "z": "b"},
+    "surplus": 23,
+    "min_clearing_prices": {"a": 3, "b": 1, "c": 0}
+  }
+}
