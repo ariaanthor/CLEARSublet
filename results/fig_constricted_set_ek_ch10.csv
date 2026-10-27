@@ -1,0 +1,4 @@
+buyer,listing,net_price,in_matching,buyer_constricted,listing_price_rises
+x,a,0,True,True,True
+y,a,0,False,True,True
+z,a,0,False,True,True

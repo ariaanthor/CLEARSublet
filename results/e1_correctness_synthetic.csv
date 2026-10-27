@@ -1,0 +1,3 @@
+rule,instances,instances_with_price_above_floor,surplus_optimal_rate,vcg_price_match_rate,envy_free_rate,max_overpricing_dollars
+minimal,500,409,1.0,1.0,1.0,0
+all-demanded,500,409,1.0,0.84,1.0,212

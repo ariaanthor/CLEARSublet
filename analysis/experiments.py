@@ -3,27 +3,128 @@
 E1  correctness: surplus / VCG-price / envy match rates over random instances
 E2  pilot: DGS vs FCFS distribution on real listings + responses
 E3  network structure: FCFS gap % vs buyer-to-listing ratio and overlap density (synthetic)
-E4  sensitivity: gap % under floor fractions 0.80 / 0.85 / 0.90 / 1.00
+E4  sensitivity: gap % under floor fractions 0.80 / 0.85 / 0.90 / 1.00 (synthetic)
 """
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
+
+from clearsublet import config
+from clearsublet.dgs import run_dgs
+from clearsublet.fcfs import run_fcfs_random
+from clearsublet.market import Market
+from clearsublet.metrics import envy_count, gap_pct, match_rate, total_surplus
+from clearsublet.vcg import optimal_surplus, vcg_prices
+from data.synthetic import edge_density, generate
 
 FLOOR_FRACTIONS = [0.80, 0.85, 0.90, 1.00]
 
+# Synthetic batch shape (D-13): 8 listings matches the proposal's 5-10 listing batch;
+# ratio 1.5 matches its 10-15 respondents; density 0.6 is a mid-range default.
+N_LISTINGS = 8
+BASE_RATIO = 1.5
+BASE_DENSITY = 0.6
+RATIOS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0]
+DENSITIES = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+
+
+def evaluate(market: Market, n_orders: int = config.FCFS_ORDERS, seed: int = config.SEED) -> dict:
+    """DGS vs the FCFS distribution on one market: the row every experiment reports."""
+    dgs = run_dgs(market)
+    fcfs = run_fcfs_random(market, n_orders, seed)
+    dgs_surplus = total_surplus(market, dgs.assignment)
+    fcfs_surplus = np.array([total_surplus(market, r.assignment) for r in fcfs])
+    contested = [l for l in market.listings if dgs.prices[l.id] > l.floor]
+    return {
+        "n_buyers": len(market.buyers),
+        "n_listings": len(market.listings),
+        "edge_density": edge_density(market),
+        "dgs_surplus": dgs_surplus,
+        "fcfs_mean": fcfs_surplus.mean(),
+        "fcfs_median": float(np.median(fcfs_surplus)),
+        "fcfs_p5": float(np.percentile(fcfs_surplus, 5)),
+        "fcfs_p95": float(np.percentile(fcfs_surplus, 95)),
+        "gap_pct": 100 * gap_pct(dgs_surplus, fcfs_surplus.mean()),
+        "dgs_envy": envy_count(market, dgs.assignment, dgs.prices),
+        "fcfs_envy_mean": float(np.mean([envy_count(market, r.assignment, r.prices) for r in fcfs])),
+        "dgs_match_rate": match_rate(market, dgs.assignment),
+        "fcfs_match_rate_mean": float(np.mean([match_rate(market, r.assignment) for r in fcfs])),
+        "dgs_rounds": len(dgs.rounds),
+        "constricted_set_appeared": any(r.constricted_set for r in dgs.rounds),
+        "contested_listings": len(contested),
+    }
+
 
 def e1_correctness(n_instances: int = 500, seed: int = 0) -> pd.DataFrame:
-    raise NotImplementedError("M4: E1")
+    """DGS vs the assignment optimum and VCG prices, for the minimal-set rule and the coarse ablation."""
+    rng = np.random.default_rng(seed)
+    markets = []
+    for k in range(n_instances):
+        n_listings = int(rng.integers(2, 11))
+        markets.append(Market(*generate(
+            n_listings=n_listings,
+            buyer_ratio=float(rng.choice([0.5, 1.0, 1.5, 2.0, 3.0])),
+            overlap_density=float(rng.uniform(0.2, 1.0)),
+            value_spread=float(rng.choice([0.1, 0.2, 0.3])),
+            floor_fraction=float(rng.choice(FLOOR_FRACTIONS)),
+            seed=seed * 100_000 + k,
+        )))
+    reference = [(optimal_surplus(m)[0], vcg_prices(m)) for m in markets]
+
+    rows = []
+    for rule in ["minimal", "all-demanded"]:
+        surplus_ok = prices_ok = envy_free = above_floor = 0
+        overpriced_dollars = []
+        for m, (best, vcg) in zip(markets, reference):
+            r = run_dgs(m, rule=rule)
+            surplus_ok += total_surplus(m, r.assignment) == best
+            prices_ok += r.prices == vcg
+            envy_free += envy_count(m, r.assignment, r.prices) == 0
+            above_floor += any(r.prices[l.id] > l.floor for l in m.listings)
+            overpriced_dollars.append(max(r.prices[l] - vcg[l] for l in vcg) if vcg else 0)
+        rows.append({
+            "rule": rule,
+            "instances": n_instances,
+            "instances_with_price_above_floor": above_floor,
+            "surplus_optimal_rate": surplus_ok / n_instances,
+            "vcg_price_match_rate": prices_ok / n_instances,
+            "envy_free_rate": envy_free / n_instances,
+            "max_overpricing_dollars": max(overpriced_dollars),
+        })
+    return pd.DataFrame(rows)
+
+
+def _sweep(param: str, values: list[float], reps: int, n_orders: int, **fixed) -> pd.DataFrame:
+    rows = []
+    for v in values:
+        kwargs = {"n_listings": N_LISTINGS, "buyer_ratio": BASE_RATIO, "overlap_density": BASE_DENSITY,
+                  **fixed, param: v}
+        for rep in range(reps):  # same seeds at every value: common random numbers
+            market = Market(*generate(**kwargs, seed=rep))
+            rows.append({param: v, "rep": rep, **evaluate(market, n_orders, seed=rep)})
+    return pd.DataFrame(rows)
+
+
+def e3_network_structure(reps: int = 100, n_orders: int = config.FCFS_ORDERS) -> pd.DataFrame:
+    """Two one-at-a-time sweeps around the base batch: buyer-to-listing ratio, then overlap density."""
+    ratio = _sweep("buyer_ratio", RATIOS, reps, n_orders).assign(sweep="buyer_ratio")
+    density = _sweep("overlap_density", DENSITIES, reps, n_orders).assign(sweep="overlap_density")
+    return pd.concat([ratio, density], ignore_index=True)
+
+
+def e4_floor_sensitivity(reps: int = 200, n_orders: int = config.FCFS_ORDERS) -> pd.DataFrame:
+    return _sweep("floor_fraction", FLOOR_FRACTIONS, reps, n_orders)
 
 
 def e2_pilot() -> pd.DataFrame:
     raise NotImplementedError("M4: E2 (needs real listings and responses)")
 
 
-def e3_network_structure(seed: int = 0) -> pd.DataFrame:
-    raise NotImplementedError("M4: E3")
-
-
-def e4_floor_sensitivity(seed: int = 0) -> pd.DataFrame:
-    raise NotImplementedError("M4: E4")
+def summarize(df: pd.DataFrame, by: str, cols: list[str]) -> pd.DataFrame:
+    """Mean and 95% CI half-width of each column, per value of `by`."""
+    g = df.groupby(by)[cols]
+    out = g.mean().add_suffix("_mean")
+    half = (1.96 * g.std(ddof=1) / np.sqrt(g.count())).add_suffix("_ci95")
+    return pd.concat([out, half], axis=1).reset_index()

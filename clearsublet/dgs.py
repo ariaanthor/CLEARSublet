@@ -18,6 +18,10 @@ minimal over-demanded set, those unit rounds are identical, so each round here
 raises S by the number of unit steps until some buyer in S's constricted set
 becomes indifferent to a listing outside S. `accelerate=False` gives plain unit
 steps; the tests check both give the same outcome.
+
+`rule="all-demanded"` is an ablation for experiment E1: it raises every listing
+that anyone demands whenever that set is constricted (a legal choice under the
+textbook "any constricted set" rule) and shows why minimality matters.
 """
 
 from __future__ import annotations
@@ -47,7 +51,7 @@ class DGSResult:
     rounds: list[RoundLog] = field(default_factory=list)
 
 
-def run_dgs(market: Market, accelerate: bool = True) -> DGSResult:
+def run_dgs(market: Market, accelerate: bool = True, rule: str = "minimal") -> DGSResult:
     W, buyer_ids, listing_ids = market.padded_net_matrix()
     n = len(W)
     p = np.zeros(n, dtype=int)
@@ -68,9 +72,9 @@ def run_dgs(market: Market, accelerate: bool = True) -> DGSResult:
         if len(match) == n:
             break
 
-        S = _minimal_overdemanded(demand, n)
+        S = _minimal_overdemanded(demand, n) if rule == "minimal" else _all_demanded(demand, n)
         T = [i for i in range(n) if demand[i] <= S]
-        step = min(_gap(W[i] - p, S) for i in T) if accelerate else 1
+        step = min(_gap(W[i] - p, S) for i in T) if accelerate and rule == "minimal" else 1
         p[sorted(S)] += step
         log.constricted_set = [buyer_ids[i] for i in T]
         log.neighborhood = [listing_ids[j] for j in sorted(S)]
@@ -143,6 +147,12 @@ def _minimal_overdemanded(demand: list[frozenset[int]], n: int) -> frozenset[int
                 S, shrunk = smaller, True
                 break
     return S
+
+
+def _all_demanded(demand: list[frozenset[int]], n: int) -> frozenset[int]:
+    """Every demanded listing, if all buyers together form a constricted set; else the alternating-path set."""
+    union = frozenset().union(*demand)
+    return union if len(union) < n else _overdemanded_within(demand, frozenset(range(n)))
 
 
 def _gap(payoffs: np.ndarray, S: frozenset[int]) -> int:

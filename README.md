@@ -42,18 +42,20 @@ App:
 streamlit run app/streamlit_app.py
 ```
 
-Analysis (writes to `results/`):
+Analysis (writes figures and CSVs to `results/`; the full run takes several minutes):
 
 ```powershell
 python -m analysis.run_all
 ```
 
+Add `--quick` for a fast pipeline check, or `--only e1 e3 e4 figures` to run selected steps.
+
 ## Status
 
 | Milestone | State |
 |---|---|
-| M1 engine (DGS, VCG check, FCFS, metrics) | Done. 18 tests pass, and DGS prices equal VCG prices on 500 random instances. |
-| M2 data | `listings.csv` has a header only, waiting for real listings. The synthetic generator is a stub. |
+| M1 engine (DGS, VCG check, FCFS, metrics) | Done. DGS prices equal VCG prices on 500 random instances. |
+| M2 data | The synthetic generator is done (D-13). `listings.csv` has a header only, waiting for real listings. |
 | M3 app | All three pages and SQLite storage are wired up. "Run market" works. Results still needs per-person surplus, envy, and price explanations. |
-| M4 analysis | Stubs |
+| M4 analysis | E1, E3, E4 and the constricted-set figures are done on synthetic data. E2 waits for pilot responses. |
 | Pilot | Local, in person (D-08) |

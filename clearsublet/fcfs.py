@@ -28,22 +28,29 @@ def _id_key(listing_id: str) -> tuple:
     return tuple(int(t) if t.isdigit() else t for t in re.split(r"(\d+)", listing_id))
 
 
-def run_fcfs(market: Market, order: list[str]) -> FCFSResult:
-    """One FCFS outcome for a given arrival order (e.g. actual submission order)."""
-    remaining = sorted(market.listings, key=lambda l: _id_key(l.id))
+def rankings(market: Market) -> dict[str, list[str]]:
+    """Buyer id -> acceptable listing ids, best payoff first, lowest id first on ties."""
+    ranked = {}
+    for b in market.buyers:
+        acceptable = [(b.values.get(l.id, 0) - l.posted_rent, l.id) for l in market.listings
+                      if market.compatible(b, l) and b.values.get(l.id, 0) >= l.posted_rent]
+        ranked[b.id] = [l_id for _, l_id in sorted(acceptable, key=lambda t: (-t[0], _id_key(t[1])))]
+    return ranked
+
+
+def run_fcfs(market: Market, order: list[str], ranked: dict[str, list[str]] | None = None) -> FCFSResult:
+    """One FCFS outcome for a given arrival order (e.g. actual submission order).
+
+    `ranked` (from rankings()) can be passed in to reuse it across many orders.
+    """
+    ranked = rankings(market) if ranked is None else ranked
+    taken: set[str] = set()
     assignment: dict[str, str | None] = {}
     for buyer_id in order:
-        b = market.buyer_by_id[buyer_id]
-        best, best_payoff = None, 0
-        for l in remaining:  # in id order, so strict > keeps the lowest id on ties
-            payoff = b.values.get(l.id, 0) - l.posted_rent
-            if not market.compatible(b, l) or payoff < 0:
-                continue
-            if best is None or payoff > best_payoff:
-                best, best_payoff = l, payoff
-        assignment[buyer_id] = best.id if best else None
-        if best:
-            remaining.remove(best)
+        choice = next((l_id for l_id in ranked[buyer_id] if l_id not in taken), None)
+        assignment[buyer_id] = choice
+        if choice is not None:
+            taken.add(choice)
     return FCFSResult(order, assignment, {l.id: l.posted_rent for l in market.listings})
 
 
@@ -52,4 +59,5 @@ def run_fcfs_random(market: Market, n_orders: int = config.FCFS_ORDERS,
     """FCFS over n_orders uniformly random arrival orders."""
     rng = np.random.default_rng(seed)
     ids = [b.id for b in market.buyers]
-    return [run_fcfs(market, list(rng.permutation(ids))) for _ in range(n_orders)]
+    ranked = rankings(market)
+    return [run_fcfs(market, [ids[k] for k in rng.permutation(len(ids))], ranked) for _ in range(n_orders)]

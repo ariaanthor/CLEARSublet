@@ -1,23 +1,13 @@
-import json
 import random
 from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
 
-from clearsublet.market import Buyer, Listing, Market
+from clearsublet.market import Buyer, Listing, Market, load_market_json
 
 FIXTURES = Path(__file__).parent / "fixtures"
 N_RANDOM_INSTANCES = 500
-
-
-def load_fixture(name: str) -> tuple[Market, dict]:
-    raw = json.loads((FIXTURES / name).read_text())
-    listings = [Listing(l["id"], l["name"], date.fromisoformat(l["start"]), date.fromisoformat(l["end"]),
-                        l["posted_rent"], l["floor"]) for l in raw["listings"]]
-    buyers = [Buyer(b["id"], date.fromisoformat(b["start"]), date.fromisoformat(b["end"]), b["values"])
-              for b in raw["buyers"]]
-    return Market(listings, buyers), raw["expected"]
 
 
 def random_market(rng: random.Random) -> Market:
@@ -43,7 +33,7 @@ def random_market(rng: random.Random) -> Market:
 
 @pytest.fixture
 def ek_ch10():
-    return load_fixture("ek_ch10.json")
+    return load_market_json(FIXTURES / "ek_ch10.json")
 
 
 @pytest.fixture

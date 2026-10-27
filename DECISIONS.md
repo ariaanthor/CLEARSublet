@@ -84,3 +84,24 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
 - **What:** In the square, dummy-padded net-value matrix, a pair with no date-overlap edge, or with value below the floor, gets net value 0. If DGS or the optimal assignment pairs a buyer with such a listing, the buyer is reported as unassigned.
 - **Why:** A 0 entry is equivalent to the buyer's outside option of staying unassigned, so total surplus and minimum prices are unchanged. It keeps the matrix square and lets the dummy-padding argument from E&K Ch. 10 apply directly.
 - **Traces to:** *Course concept* (dummy nodes for unequal sides).
+
+### D-13 Synthetic market generator and experiment design — *decided*
+- **What:**
+  - **Listings:** posted rent is lognormal around $800 (σ 0.25), rounded to $25.
+  - **Values:** a subletter's value for a listing = posted rent × a per-subletter willingness factor (lognormal, σ 0.1) × a per-listing taste (lognormal, σ 0.2). Listings whose dates don't fit are valued at 0, as the app records them.
+  - **Dates:** every window starts at a uniform point in a "season" and lasts 60–92 days (listings) or 45–92 days (subletters). The target overlap density is reached by bisection on the season width, and the realized density is within 0.03 of the target on average.
+  - **Experiments:** one-at-a-time sweeps around a base batch of 8 listings, 1.5 subletters per listing and 0.6 overlap density. The same seeds are reused at every swept value (common random numbers).
+    - E3: 100 markets per point; E4: 200 markets per point.
+    - Each market is compared against 1,000 FCFS orders.
+    - Results are reported as a mean with a 95% CI.
+- **Why:**
+  - The base batch mirrors the proposal: a batch of 5–10 listings and 10–15 respondents.
+  - The per-subletter factor captures that some students simply have bigger budgets.
+  - Common random numbers make differences between sweep points reflect the parameter, not resampling noise.
+  - **Caveat:** densities below about 0.4 need windows spread over more than a summer (the season reaches 185 days at 0.4 and 404 at 0.2). Read the low end of the density sweep as abstract "date mismatch," not literal calendar dates.
+- **Traces to:** *Course concept* (the network structure that E3 varies); the *Problem* scale from the proposal.
+
+### D-14 Network figure shows the first sizeable constricted set — *decided*
+- **What:** `fig_constricted_set_*.png` draws the preferred-seller graph at the first DGS round whose constricted set has at least 3 subletters and 2 listings. One version uses a synthetic 4-listing batch; the other uses round 0 of the E&K Ch. 10 example, which readers can check by hand.
+- **Why:** It ties the app's pricing step visually to the constricted-set concept from Ch. 10. A small batch keeps the figure readable at column width.
+- **Traces to:** *Course concept* (E&K Ch. 10).

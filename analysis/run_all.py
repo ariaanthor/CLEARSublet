@@ -1,26 +1,95 @@
-"""Regenerate every result into results/.  Run from the repo root:  python -m analysis.run_all"""
+"""Regenerate every result into results/.  Run from the repo root:  python -m analysis.run_all
 
-from analysis import experiments
+Takes a few minutes; `--quick` runs tiny versions to check the pipeline end to end.
+Every figure gets a CSV of the numbers it plots. Synthetic outputs say so in the file name and title.
+"""
+
+import argparse
+
+import pandas as pd
+
+from analysis import experiments as E
+from analysis import plots
 from clearsublet import config
+from clearsublet.dgs import run_dgs
+from clearsublet.market import Market, load_market_json
+from data.synthetic import generate
 
-EXPERIMENTS = {
-    "e1_correctness": experiments.e1_correctness,
-    "e2_pilot": experiments.e2_pilot,
-    "e3_network_structure_synthetic": experiments.e3_network_structure,
-    "e4_floor_sensitivity_synthetic": experiments.e4_floor_sensitivity,
-}
+OUT = config.RESULTS_DIR
+FIXTURE = config.ROOT / "tests" / "fixtures" / "ek_ch10.json"
+SUMMARY_COLS = ["gap_pct", "fcfs_envy_mean", "dgs_match_rate", "fcfs_match_rate_mean",
+                "edge_density", "contested_listings"]
+
+
+def run_e1(quick: bool) -> None:
+    df = E.e1_correctness(n_instances=50 if quick else 500)
+    df.to_csv(OUT / "e1_correctness_synthetic.csv", index=False)
+    print(df.to_string(index=False))
+
+
+def run_e3(quick: bool) -> None:
+    raw = E.e3_network_structure(reps=5 if quick else 100, n_orders=100 if quick else config.FCFS_ORDERS)
+    raw.to_csv(OUT / "e3_network_structure_synthetic_raw.csv", index=False)
+    for param, xlabel, title in [
+        ("buyer_ratio", "Subletters per listing", "FCFS loss vs. competition (synthetic)"),
+        ("overlap_density", "Share of subletter-listing pairs whose dates overlap",
+         "FCFS loss vs. date-overlap density (synthetic)"),
+    ]:
+        summary = E.summarize(raw[raw.sweep == param], param, SUMMARY_COLS)
+        summary.to_csv(OUT / f"e3_{param}_synthetic.csv", index=False)
+        plots.gap_sweep(summary, param, OUT / f"e3_{param}_synthetic.png", title, xlabel)
+        print(summary[[param, "gap_pct_mean", "gap_pct_ci95", "fcfs_envy_mean_mean"]].round(2).to_string(index=False))
+
+
+def run_e4(quick: bool) -> None:
+    raw = E.e4_floor_sensitivity(reps=5 if quick else 200, n_orders=100 if quick else config.FCFS_ORDERS)
+    raw.to_csv(OUT / "e4_floor_sensitivity_synthetic_raw.csv", index=False)
+    summary = E.summarize(raw, "floor_fraction", SUMMARY_COLS)
+    summary.to_csv(OUT / "e4_floor_sensitivity_synthetic.csv", index=False)
+    plots.gap_sweep(summary, "floor_fraction", OUT / "e4_floor_sensitivity_synthetic.png",
+                    "FCFS loss vs. rent-floor rule (synthetic)", "Rent floor as a fraction of posted rent")
+    print(summary[["floor_fraction", "gap_pct_mean", "gap_pct_ci95", "dgs_match_rate_mean",
+                   "fcfs_match_rate_mean_mean"]].round(3).to_string(index=False))
+
+
+def _figure_round(market: Market, min_buyers: int = 3, min_listings: int = 2):
+    """First DGS round whose constricted set is big enough to be worth drawing."""
+    return next((r for r in run_dgs(market).rounds
+                 if len(r.constricted_set) >= min_buyers and len(r.neighborhood) >= min_listings), None)
+
+
+def run_network_figures() -> None:
+    ek, _ = load_market_json(FIXTURE)
+    figures = {"ek_ch10": (run_dgs(ek).rounds[0], "E&K Ch. 10 example, round 0")}
+    for seed in range(1000):
+        log = _figure_round(Market(*generate(n_listings=4, buyer_ratio=1.25, overlap_density=0.8, seed=seed)))
+        if log is not None:
+            figures["synthetic"] = (log, f"Synthetic batch (seed {seed}), DGS round {log.round}")
+            break
+    for name, (log, title) in figures.items():
+        plots.constricted_set_figure(log, OUT / f"fig_constricted_set_{name}.png", title)
+        pd.DataFrame([{"buyer": b, "listing": l, "net_price": log.prices[l],
+                       "in_matching": log.matching.get(b) == l,
+                       "buyer_constricted": b in log.constricted_set,
+                       "listing_price_rises": l in log.neighborhood}
+                      for b, l in log.preferred_edges]).to_csv(OUT / f"fig_constricted_set_{name}.csv", index=False)
+        print(f"fig_constricted_set_{name}: round {log.round}, constricted {log.constricted_set}, "
+              f"raise {log.neighborhood} by {log.step}")
+
+
+STEPS = {"e1": run_e1, "e3": run_e3, "e4": run_e4, "figures": lambda quick: run_network_figures()}
 
 
 def main() -> None:
-    config.RESULTS_DIR.mkdir(exist_ok=True)
-    for name, fn in EXPERIMENTS.items():
-        try:
-            df = fn()
-        except NotImplementedError as e:
-            print(f"[skip] {name}: {e}")
-            continue
-        df.to_csv(config.RESULTS_DIR / f"{name}.csv", index=False)
-        print(f"[ok]   {name}: {len(df)} rows")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--quick", action="store_true", help="tiny runs to check the pipeline")
+    parser.add_argument("--only", choices=list(STEPS), nargs="+", help="run only these steps")
+    args = parser.parse_args()
+    OUT.mkdir(exist_ok=True)
+    for name in args.only or STEPS:
+        print(f"== {name}")
+        STEPS[name](args.quick)
+    print("== e2: skipped until real listings and pilot responses exist")
 
 
 if __name__ == "__main__":

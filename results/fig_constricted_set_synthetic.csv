@@ -1,0 +1,10 @@
+buyer,listing,net_price,in_matching,buyer_constricted,listing_price_rises
+S1,L1,0,False,False,True
+S1,L2,0,True,False,False
+S1,L4,0,False,False,False
+S1,_dummy_l0,0,False,False,False
+S2,L1,0,True,True,True
+S3,L4,0,True,False,False
+S4,L3,53,True,True,True
+S5,L1,0,False,True,True
+S5,L3,53,False,True,True

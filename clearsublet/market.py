@@ -8,6 +8,7 @@ reserve prices: DGS runs on net values w_ij = v_ij - f_j with prices starting at
 from __future__ import annotations
 
 import csv
+import json
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -56,12 +57,16 @@ class Market:
         self.min_overlap_days = min_overlap_days
         self.listing_by_id = {l.id: l for l in listings}
         self.buyer_by_id = {b.id: b for b in buyers}
+        self._edges = {(b.id, l.id) for b in buyers for l in listings
+                       if overlap_days(b.start, b.end, l.start, l.end) >= min_overlap_days}
 
     def compatible(self, buyer: Buyer, listing: Listing) -> bool:
+        if buyer.id in self.buyer_by_id and listing.id in self.listing_by_id:
+            return (buyer.id, listing.id) in self._edges
         return overlap_days(buyer.start, buyer.end, listing.start, listing.end) >= self.min_overlap_days
 
     def edges(self) -> list[tuple[str, str]]:
-        return [(b.id, l.id) for b in self.buyers for l in self.listings if self.compatible(b, l)]
+        return [(b.id, l.id) for b in self.buyers for l in self.listings if (b.id, l.id) in self._edges]
 
     def net_value(self, buyer: Buyer, listing: Listing) -> int | None:
         """w_ij = v_ij - f_j, or None if there is no edge."""
@@ -117,3 +122,13 @@ def load_listings(path: Path = config.LISTINGS_CSV) -> list[Listing]:
             floor=floor,
         ))
     return listings
+
+
+def load_market_json(path: Path) -> tuple[Market, dict]:
+    """Load a hand-checkable instance (see tests/fixtures/). Returns (market, expected outcome)."""
+    raw = json.loads(Path(path).read_text())
+    listings = [Listing(l["id"], l["name"], date.fromisoformat(l["start"]), date.fromisoformat(l["end"]),
+                        l["posted_rent"], l["floor"]) for l in raw["listings"]]
+    buyers = [Buyer(b["id"], date.fromisoformat(b["start"]), date.fromisoformat(b["end"]), b["values"])
+              for b in raw["buyers"]]
+    return Market(listings, buyers), raw.get("expected", {})
