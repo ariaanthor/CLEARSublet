@@ -31,9 +31,9 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
 - **Why:** A sublet that covers less than about a month is unlikely to be acceptable to either side. The threshold is a config value so E3 can vary graph density.
 - **Traces to:** *Problem* (sublets are date-constrained). **Needs confirmation.**
 
-### D-05 Rent floors are reserve prices; a missing floor is 0.85 × posted rent — *proposed*
-- **What:** Run DGS on net values w = v − f with prices starting at 0. Reported price = f + p′. A blank floor becomes `round(0.85 × posted_rent)`. A floor must be between $1 and the posted rent (`market.listing_problems`): $1 keeps "not interested" ($0) below every floor, and the upper bound keeps FCFS, which charges posted rent, from renting below the floor.
-- **Why:** The proposal's listing form collects a floor, and sublessors under-price out of urgency. The 0.85 figure needs a citation; otherwise call it an assumption and rely on the E4 sensitivity sweep (0.80 / 0.85 / 0.90 / 1.00).
+### D-05 Rent floors are reserve prices; a missing floor is 0.75 × posted rent — *decided 2026-10-28, to be reconsidered*
+- **What:** Run DGS on net values w = v − f with prices starting at 0. Reported price = f + p′. A blank floor becomes `round(0.75 × posted_rent)`. A floor must be between $1 and the posted rent (`market.listing_problems`): $1 keeps "not interested" ($0) below every floor, and the upper bound keeps FCFS, which charges posted rent, from renting below the floor.
+- **Why:** The proposal's listing form collects a floor, and sublessors under-price out of urgency. The 0.75 default is arbitrary: no source was found for the earlier 0.85 figure, so the default was lowered to a round placeholder and is stated as arbitrary in the report. It will be reconsidered once real listings (and sublessors' stated floors) are in. The E4 sweep (0.75 / 0.80 / 0.85 / 0.90 / 1.00) shows how the results depend on it.
 - **Traces to:** *Problem* (protecting the sublessor's minimum).
 
 ### D-06 FCFS baseline: actual submission order and 1,000 random orders — *proposed*
@@ -140,3 +140,10 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
   - The admin opens a second tab at `/?admin=1`. The Admin page opens or closes Results for participants (a flag shared by every tab), imports `listings.csv` (rejecting invalid rows), removes listings, shows floors and responses, and archives the batch to start empty.
 - **Why:** In-person sessions share one Streamlit session per tab. Without a reset, the next participant inherited the previous one's ID and form, and their submission overwrote the previous response (reproduced in the Streamlit test harness before the fix; `tests/test_app.py` now covers it).
 - **Traces to:** D-08 (local in-person pilot); the *Users & feedback* protocol.
+
+### D-18 Results tables wrap; report screenshots use a synthetic demo batch — *decided 2026-10-28*
+- **What:**
+  - The Results page shows its per-person and per-listing tables as static tables that wrap text, instead of scrolling data grids.
+  - `report/screenshots.py` captures Figure 1 from the real app on a synthetic demo batch held in a temporary database (`CLEARSUBLET_DB`), and the caption says so.
+- **Why:** On a narrow window the data grid cut the price reasons off mid-sentence. The screenshots must not present invented listings as real ones (no real listings exist yet), and the real batch database must not be touched.
+- **Traces to:** D-15 (price reasons); the handoff rule against inventing real listings.

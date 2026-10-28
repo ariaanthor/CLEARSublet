@@ -15,7 +15,7 @@ This writes `main.pdf` next to `main.tex`; the PDF is git-ignored. Tectonic runs
 ## Compile on Overleaf
 
 1. Create a new blank project and upload `main.tex` and `references.bib`.
-2. Create a `figures/` folder in the project and upload these files from `../results/` into it:
+2. Create a `figures/` folder in the project and upload the three `screen_*.png` files from `report/figures/`, plus these files from `../results/`:
    - `fig_constricted_set_synthetic.png`
    - `e3_buyer_ratio_synthetic.png`
    - `e3_overlap_density_synthetic.png`
@@ -23,6 +23,10 @@ This writes `main.pdf` next to `main.tex`; the PDF is git-ignored. Tectonic runs
 3. Compile with pdfLaTeX. BibTeX runs automatically, and Overleaf already includes `acmart` and `ACM-Reference-Format.bst`.
 
 `\graphicspath` looks in `../results/` first and then `figures/`, so the same file also compiles from a local checkout of the repo.
+
+## Screenshots (Figure 1)
+
+`python report/screenshots.py` (from the repo root) rebuilds `figures/screen_list.png`, `screen_value.png` and `screen_results.png`. It starts the app on a synthetic demo batch in a temporary database, so your real batch is never touched, and drives the installed Microsoft Edge through Playwright (`pip install playwright`; no browser download needed). The caption says the screens show a synthetic batch; retake them, or keep that wording, once real listings are in.
 
 ## Before submitting
 

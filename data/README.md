@@ -10,7 +10,7 @@ One row per real UIUC sublease listing taken from sublet channel history. Paraph
 | `name` | text | Short description, e.g. "2BR near Green St, private bath" |
 | `start`, `end` | `YYYY-MM-DD` | Sublease dates |
 | `posted_rent` | integer $/month | The rent as posted |
-| `floor` | integer $/month or blank | If blank, the loader uses `round(0.85 * posted_rent)` (see `clearsublet/config.py`) |
+| `floor` | integer $/month or blank | If blank, the loader uses `round(0.75 * posted_rent)`, an arbitrary placeholder (see `clearsublet/config.py`, D-05) |
 
 ## `synthetic.py`
 

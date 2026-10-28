@@ -22,7 +22,7 @@ def random_market(rng: random.Random) -> Market:
     for j in range(rng.randint(1, 7)):
         rent = rng.randrange(500, 1300, 25)
         s, e = window()
-        listings.append(Listing(f"L{j}", f"L{j}", s, e, rent, round(rent * rng.choice([0.8, 0.85, 0.9, 1.0]))))
+        listings.append(Listing(f"L{j}", f"L{j}", s, e, rent, round(rent * rng.choice([0.75, 0.8, 0.85, 0.9, 1.0]))))
     buyers = []
     for i in range(rng.randint(1, 9)):
         s, e = window()

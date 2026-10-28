@@ -32,7 +32,7 @@ This first-come-first-served (FCFS) process solves discovery but not allocation:
 ClearSublet replaces it with the bipartite matching market of Easley and Kleinberg~\cite{easley2010networks}: listings and subletters are connected when their dates overlap, and the Demange--Gale--Sotomayor (DGS) ascending auction~\cite{demange1986multi} computes market-clearing prices and an assignment.
 So far I have built and verified the market engine, a three-page prototype, and an analysis pipeline.
 The auction lands exactly on the minimum clearing prices (equal to VCG prices) on all 500 test instances.
-On synthetic batches sized like the planned pilot, FCFS loses 7--31\% of achievable surplus, and the loss is driven mainly by how many subletters compete for each listing.
+On synthetic batches sized like the planned pilot, FCFS loses 9--26\% of achievable surplus, and the loss is driven mainly by how many subletters compete for each listing.
 A pilot with UIUC students is next.
 \end{abstract}
 
@@ -155,13 +155,13 @@ An administrator then opens the results, which show both outcomes (Figure~\ref{f
 
 \begin{figure*}[t]
   \centering
-  \fbox{\parbox[c][3.2cm][c]{0.31\textwidth}{\centering\todo{screenshot: List a unit}}}\hfill
-  \fbox{\parbox[c][3.2cm][c]{0.31\textwidth}{\centering\todo{screenshot: Value the batch}}}\hfill
-  \fbox{\parbox[c][3.2cm][c]{0.31\textwidth}{\centering\todo{screenshot: Results}}}
-  \caption{The three screens.
+  \fbox{\includegraphics[height=6.4cm]{screen_list.png}}\hfill
+  \fbox{\includegraphics[height=6.4cm]{screen_value.png}}\hfill
+  \fbox{\includegraphics[height=6.4cm]{screen_results.png}}
+  \caption{The three screens, shown on a synthetic demo batch.
   Left: the sublessor's form, where the rent floor is marked private.
-  Middle: the subletter's valuation form; listings whose dates do not fit are greyed out, and a consent line sits at the top.
-  Right: the ClearSublet and FCFS outcomes side by side, with the viewer's own gain, envy counts, and a one-line reason for every price.}
+  Middle: the subletter's valuation form; a consent line sits at the top, and a listing whose dates do not fit (L1) is greyed out.
+  Right: the ClearSublet and FCFS outcomes side by side, with the viewer's own gain, envy counts, and a one-line reason for every price. L1's rent was never bid up, so it shows as private.}
   \label{fig:screens}
 \end{figure*}
 
@@ -173,7 +173,7 @@ Subletters report integer monthly values $v_{ij}$ and have quasilinear utility $
 The auction runs on net values $w_{ij}=v_{ij}-f_j$ with prices $p'_j$ starting at 0; the reported price is $f_j+p'_j$.
 The smaller side is padded with zero-value dummy nodes so that a perfect matching exists~\cite{easley2010networks}.
 A subletter matched to a dummy, or to a unit worth less to them than its floor, is unassigned.
-A floor must lie between \$1 and the posted rent, and a missing floor defaults to 85\% of the posted rent. \todo{cite the source for 0.85, or call it an assumption}
+A floor must lie between \$1 and the posted rent. A missing floor defaults to 75\% of the posted rent; this value is arbitrary and will be reconsidered once real listings come in, and E4 shows how the results depend on it.
 Floors stay private, with one inherent exception: a unit nobody competes for clears at its floor, so the app shows that rent only to the person who rents the unit.
 
 \subsection{Algorithm}
@@ -263,20 +263,20 @@ Removing the network structure, either the preferred-seller graph or the constri
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{fig_constricted_set_synthetic.png}
-  \caption{Preferred-seller graph at round 1 of DGS on a synthetic batch.
+  \caption{Preferred-seller graph at round 3 of DGS on a synthetic batch.
   Subletters S2, S4, and S5 prefer only L1 and L3, so they form a constricted set; the blue maximum matching cannot house all three.
-  DGS raises the prices of L1 and L3, by \$8 in this round, until one of them also wants a unit outside the set.
+  Earlier rounds already raised L1 and L3 above their floors. This round raises both by another \$37, until one of the three also wants a unit outside the set.
   The ``(no unit)'' node is a dummy listing that pads the smaller side.}
   \label{fig:constricted}
 \end{figure}
 
 \subsection{Correctness (E1)}
 The proposal's argument that subletters have no reason to misreport rests on DGS reaching the \emph{minimum} clearing prices.
-I checked this on 500 synthetic markets with 2--10 listings, 0.5--3 subletters per listing, overlap densities of 0.2--1.0, and floors of 80--100\% of posted rent.
+I checked this on 500 synthetic markets with 2--10 listings, 0.5--3 subletters per listing, overlap densities of 0.2--1.0, and floors of 75--100\% of posted rent.
 The reference values came from scipy's assignment solver: the optimal assignment, and VCG prices computed by solving it with and without each subletter.
-409 of the markets had at least one price above its floor.
+415 of the markets had at least one price above its floor.
 Table~\ref{tab:e1} shows that the minimal-set rule matched the optimum, the VCG prices, and envy-freeness on every instance.
-Raising prices on a coarser constricted set (every listing anyone wants) is also legal under the textbook rule, but it over-priced 16\% of markets by up to \$212.
+Raising prices on a coarser constricted set (every listing anyone wants) is also legal under the textbook rule, but it over-priced 17\% of markets by up to \$247.
 The minimality detail therefore matters in practice, not only in theory.
 
 \begin{table}[t]
@@ -288,7 +288,7 @@ The minimality detail therefore matters in practice, not only in theory.
     Price-raising rule & Optimal surplus & Prices = VCG & Envy-free \\
     \midrule
     Minimal set (ours) & 500/500 & 500/500 & 500/500 \\
-    All demanded listings & 500/500 & 420/500 & 500/500 \\
+    All demanded listings & 500/500 & 415/500 & 500/500 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -323,17 +323,19 @@ The same random seeds are reused at every parameter value.
 \textbf{Results.}
 FCFS lost surplus at every point (Figure~\ref{fig:e3}).
 \begin{itemize}
-  \item \emph{Competition is the dominant driver.} The gap rose steadily from 6.9\% ($\pm$1.9) at 0.5 subletters per listing to 11.5\% at 1, 17.1\% at 1.5, and 30.8\% ($\pm$0.9) at 3.
-  \item \emph{Date overlap matters less.} Across the whole range of overlap density from 0.2 to 1.0, the gap rose only from 13.4\% to 20.0\%.
+  \item \emph{Competition is the dominant driver.} The gap rose steadily from 8.9\% ($\pm$2.2) at 0.5 subletters per listing to 12.4\% at 1, 15.5\% at 1.5, and 26.4\% ($\pm$0.8) at 3.
+  \item \emph{Date overlap barely moves the gap.} Across overlap densities from 0.2 to 1.0, the gap stayed between 14.4\% and 17.0\%.
   \item \emph{Envy grows too.} Mean FCFS envy, meaning subletters who would rather have someone else's unit at its price, rose from 0.6 to 15.9 people across the ratio sweep. DGS envy was always 0.
 \end{itemize}
 
 \textbf{What this reveals about the network.}
 The loss tracks how much of the graph sits inside constricted sets.
-Along the ratio sweep, the average number of listings whose DGS price rose above the floor grew from 0.9 to 8.0 of 8.
+Along the ratio sweep, the average number of listings whose DGS price rose above the floor grew from 1.0 to 8.0 of 8.
 At high competition nearly every listing is contested, and FCFS hands each contested unit to an arrival rather than to its highest-value subletter.
-Along the density sweep the valuation distribution is the same, but sparse overlap breaks the graph into small, weakly connected pieces where few listings are contested (3.1 of 8 at density 0.2).
-FCFS then has fewer chances to misallocate.
+The density sweep shows two losses offsetting each other.
+Sparse overlap breaks the graph into small, weakly connected pieces where fewer listings are contested (3.7 of 8 at density 0.2, against 8.0 at 1.0), so FCFS has fewer chances to misallocate.
+But a subletter in a sparse graph has few compatible units, and FCFS rents only to those who value a unit above its posted rent, while DGS can settle anywhere above the floor.
+At density 0.2 FCFS housed 41\% of subletters against 53\% under DGS; at density 1.0 the two were within one point.
 The value of a pricing mechanism is therefore a property of the network's structure, namely its degree and constricted sets, and not only of how much people value units.
 It matters most where many subletters' dates converge on the same few units.
 E2 will measure the pilot batch's actual ratio and density, which places it on these curves.
@@ -341,7 +343,7 @@ E2 will measure the pilot batch's actual ratio and density, which places it on t
 \textbf{Sensitivity to floors (E4).}
 FCFS charges posted rent, while DGS can settle anywhere above the floor, which might seem to favor DGS.
 I varied the floor at 200 markets per point.
-With floors at 80, 85, 90, and 100\% of posted rent, the gap was 16.7, 17.7, 19.1, and 24.0\% (95\% CIs within $\pm$1.0).
+With floors at 75 (the default), 80, 85, 90, and 100\% of posted rent, the gap was 15.9, 16.7, 17.7, 19.1, and 24.0\% (95\% CIs within $\pm$1.0).
 At 100\%, both mechanisms consider the same acceptable pairs and house the same share of subletters (60\%).
 FCFS still loses 24\%, so the advantage is not an artifact of letting DGS price below posted rent.
 Part of the rise at 100\% comes from total surplus shrinking, which makes the same misallocation a larger share.

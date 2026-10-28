@@ -16,7 +16,7 @@ tests/         pytest suite + fixtures/
 DECISIONS.md   design decisions and what each traces to
 FEEDBACK.md    pilot session log
 MIDTERM_PLAN.md
-report/        main.tex (ACM CHI style), references.bib, README (Overleaf steps)
+report/        main.tex (ACM CHI style), references.bib, screenshots.py (Figure 1), figures/, README
 ```
 
 ## Setup (Windows, PowerShell)
@@ -62,4 +62,4 @@ Add `--quick` for a fast pipeline check, or `--only e1 e3 e4 figures` to run sel
 | M3 app | Done. The Results page shows both outcomes, the viewer's own gain, envy, a reason for each price, and fairness/ease ratings (D-15). Shared-laptop participant flow and Admin tab (D-17). D-07 (valuation input) is still open for the pilot. |
 | M4 analysis | E1, E3, E4 and the constricted-set figures are done on synthetic data. The E2 pipeline is ready and runs once the pilot database exists (D-16). |
 | Pilot | Local, in person (D-08). Not started. |
-| Report | Draft in `report/`. Pilot sections and screenshots are marked `\todo`. |
+| Report | Draft in `report/`, with app screenshots on a synthetic demo batch (`report/screenshots.py`). Pilot sections are marked `\todo`. |

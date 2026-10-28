@@ -19,7 +19,7 @@ def test_edges_respect_min_overlap():
 
 
 def test_default_floor():
-    assert default_floor(800) == 680
+    assert default_floor(800) == 600
     assert default_floor(1000, 0.9) == 900
 
 
@@ -38,7 +38,7 @@ def test_load_listings_fills_blank_floor(tmp_path):
                  "L1,A,2027-05-15,2027-08-15,800,\n"
                  "L2,B,2027-06-01,2027-08-01,1000,900\n")
     a, b = load_listings(p)
-    assert a.floor == 680
+    assert a.floor == 600
     assert b.floor == 900
 
 

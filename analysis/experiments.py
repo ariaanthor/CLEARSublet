@@ -3,7 +3,7 @@
 E1  correctness: surplus / VCG-price / envy match rates over random instances
 E2  pilot: DGS vs FCFS distribution on real listings + responses
 E3  network structure: FCFS gap % vs buyer-to-listing ratio and overlap density (synthetic)
-E4  sensitivity: gap % under floor fractions 0.80 / 0.85 / 0.90 / 1.00 (synthetic)
+E4  sensitivity: gap % under floor fractions 0.75 / 0.80 / 0.85 / 0.90 / 1.00 (synthetic)
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from clearsublet.metrics import buyer_payoffs, envy_count, gap_pct, match_rate, 
 from clearsublet.vcg import optimal_surplus, vcg_prices
 from data.synthetic import edge_density, generate
 
-FLOOR_FRACTIONS = [0.80, 0.85, 0.90, 1.00]
+FLOOR_FRACTIONS = [0.75, 0.80, 0.85, 0.90, 1.00]
 
 # Synthetic batch shape (D-13): 8 listings matches the proposal's 5-10 listing batch;
 # ratio 1.5 matches its 10-15 respondents; density 0.6 is a mid-range default.

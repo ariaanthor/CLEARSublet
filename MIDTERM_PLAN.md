@@ -33,7 +33,7 @@ User feedback plus design together are worth **45%**. That makes the pilot round
 3. **Gaps between the handoff and the proposal.** Pick a resolution for each so the report stays consistent:
    - **Headline claim.** The proposal claims "DGS surplus is strictly higher than FCFS." The handoff adds "FCFS loses ≥ 10% on average." Suggestion: keep the proposal's claim as the hypothesis and report 10% as a success threshold.
    - **FCFS baseline.** The proposal uses *actual submission order*; the handoff uses *1,000 random orders*. Suggestion: **report both**. The submission order gives one realized outcome, and the random orders give the distribution.
-   - **0.85 × posted-rent floor.** The handoff calls it "the deepest price cut observed at Rice," and that needs a citation in the report. Without one, call it an assumption and lean on the E4 sensitivity sweep.
+   - **0.85 × posted-rent floor.** *Resolved 2026-10-28: replaced by an arbitrary 0.75 default, to be reconsidered (D-05).* The handoff calls it "the deepest price cut observed at Rice," and that needs a citation in the report. Without one, call it an assumption and lean on the E4 sensitivity sweep.
    - **"Fig. 1."** The handoff refers to a Fig. 1 (wireframes and an illustrative instance), but the proposal .docx has no figures. If a newer version of the proposal has one, add it to this folder. Otherwise I'll build the hand-checkable fixture from the E&K Ch. 10 example only.
 4. **Listings.** You supply 5–10 real UIUC listings. Paraphrase them and strip names and contact details. A date to have them ready: **day 4**.
 

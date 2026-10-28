@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS settings (
 @contextmanager
 def connect():
     """Open the batch database, commit on success, and always close it."""
-    config.RESPONSES_DIR.mkdir(parents=True, exist_ok=True)
+    config.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(config.DB_PATH)
     try:
         conn.executescript(SCHEMA)

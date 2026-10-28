@@ -6,6 +6,7 @@ renting that unit sees it. The admin tab sees everything.
 """
 
 import numpy as np
+import pandas as pd
 import streamlit as st
 
 import storage
@@ -62,7 +63,8 @@ dgs_pay, fcfs_pay = buyer_payoffs(market, dgs.assignment, dgs.prices), buyer_pay
 shown = buyers if admin else [b for b in buyers if b.id == mine]
 st.subheader("Each person" if admin else "Your outcome")
 if shown:
-    st.dataframe([{
+    # Static tables wrap long text, so the reasons stay readable on a narrow screen.
+    st.table(pd.DataFrame([{
         "respondent": b.id + (" (you)" if b.id == mine else ""),
         "ClearSublet unit": dgs.assignment[b.id] or "none",
         "ClearSublet rent": dgs.prices.get(dgs.assignment[b.id]) if dgs.assignment[b.id] else None,
@@ -70,7 +72,7 @@ if shown:
         "FCFS unit": fcfs.assignment[b.id] or "none",
         "FCFS rent": fcfs.prices.get(fcfs.assignment[b.id]) if fcfs.assignment[b.id] else None,
         "FCFS gain": fcfs_pay[b.id],
-    } for b in shown], hide_index=True)
+    } for b in shown]).set_index("respondent"))
     st.caption("Gain = the most you said you'd pay minus the rent you pay; 0 if you get no unit.")
 else:
     st.caption("Submit your values on *Value the batch* to see your own outcome here.")
@@ -89,12 +91,12 @@ def shown_rent(l) -> str:
     return "private"
 
 
-st.dataframe([{
+st.table(pd.DataFrame([{
     "unit": f"{l.id} · {l.name}",
     "posted rent": f"${l.posted_rent:,}",
     "ClearSublet rent": shown_rent(l),
     "why": reasons[l.id],
-} for l in listings], hide_index=True)
+} for l in listings]).set_index("unit"))
 st.caption("A rent that was never bid up equals the sublessor's private minimum, "
            "so only the person who rents that unit sees it.")
 
