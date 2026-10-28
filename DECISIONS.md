@@ -19,9 +19,10 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
 
 ### D-03 Raise prices on a minimal over-demanded set — *locked*
 - **What:** Each DGS round raises prices only on the neighborhood of a *minimal* over-demanded set, not on any constricted set.
-- **Why:** This guarantees the final prices are the minimum clearing prices, which equal VCG prices, so a respondent has no incentive to misreport. The textbook "any constricted set" rule doesn't guarantee minimum prices. `tests/test_dgs.py::test_dgs_prices_equal_vcg` checks this property.
-- **Verified 2026-10-27:** DGS prices equal independently computed VCG prices on all 500 random test instances; 299 of them have at least one price above its floor.
-- **Counter-check:** raising prices on a coarser constricted set (every listing anyone demands) over-priced 32 of the same 500 instances. For example, one listing cleared at $1,060 against a VCG price of $950. The test catches this, so the minimal-set rule matters in practice, not just in theory.
+- **Why:** This guarantees the final prices are the minimum clearing prices, which equal VCG prices, so a subletter has no incentive to misreport. The textbook "any constricted set" rule doesn't guarantee minimum prices. `tests/test_dgs.py::test_dgs_prices_equal_vcg` checks this property.
+- **Limit:** the guarantee covers subletters only. Floors are reports too, and a sublessor can raise a price by overstating the floor. The design treats floors as given.
+- **Verified 2026-10-27 (E1):** DGS prices equal independently computed VCG prices on all 500 synthetic E1 markets; 409 of them have at least one price above its floor.
+- **Counter-check:** raising prices on a coarser constricted set (every listing anyone demands) over-priced 80 of the same 500 markets, by up to $212. The test catches this, so the minimal-set rule matters in practice, not just in theory.
 - **How the minimal set is found:** Start from the listings reachable by alternating paths from unmatched buyers. Then repeatedly drop a listing whenever what remains still contains an over-demanded subset, using Hall's theorem: a set has one iff the buyers who demand only inside it can't all be matched.
 - **Traces to:** *Related work:* Demange, Gale & Sotomayor (1986) and Leonard (1983).
 
@@ -31,7 +32,7 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
 - **Traces to:** *Problem* (sublets are date-constrained). **Needs confirmation.**
 
 ### D-05 Rent floors are reserve prices; a missing floor is 0.85 × posted rent — *proposed*
-- **What:** Run DGS on net values w = v − f with prices starting at 0. Reported price = f + p′. A blank floor becomes `round(0.85 × posted_rent)`.
+- **What:** Run DGS on net values w = v − f with prices starting at 0. Reported price = f + p′. A blank floor becomes `round(0.85 × posted_rent)`. A floor must be between $1 and the posted rent (`market.listing_problems`): $1 keeps "not interested" ($0) below every floor, and the upper bound keeps FCFS, which charges posted rent, from renting below the floor.
 - **Why:** The proposal's listing form collects a floor, and sublessors under-price out of urgency. The 0.85 figure needs a citation; otherwise call it an assumption and rely on the E4 sensitivity sweep (0.80 / 0.85 / 0.90 / 1.00).
 - **Traces to:** *Problem* (protecting the sublessor's minimum).
 
@@ -60,11 +61,12 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
   - Respondents get a random `R-xxxxxx` ID, and no names or emails are collected.
   - The valuation page carries a one-line consent note.
   - `data/responses/` is git-ignored.
+  - On the Results page a participant sees only their own row, because another person's gain plus their rent gives away that person's stated value. The admin tab sees every row.
 - **Why:** This is a class project with student participants, and the repository will be pushed to GitHub.
 - **Traces to:** the *Users* population.
 
 ### D-10 Single Streamlit app with SQLite storage — *decided*
-- **What:** A single Streamlit app with three pages (List / Value / Results) and an admin "Run market" button, backed by a SQLite file.
+- **What:** A single Streamlit app with three pages (List / Value / Results), backed by a SQLite file. An Admin page appears only in a tab opened at `/?admin=1` (D-17).
 - **Why:** It matches the proposal's three-screen design. It needs no accounts, payments, or live feed (non-goals). It is fast to iterate on between pilot sessions.
 - **Traces to:** *Problem* scope (a static-batch prototype).
 
@@ -81,7 +83,7 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
 - **Traces to:** *Course concept* (Worksheet 4.2 DGS, unchanged outcome); a practical constraint of the report figures.
 
 ### D-12 Missing and negative net values become 0 in the padded matrix — *decided*
-- **What:** In the square, dummy-padded net-value matrix, a pair with no date-overlap edge, or with value below the floor, gets net value 0. If DGS or the optimal assignment pairs a buyer with such a listing, the buyer is reported as unassigned.
+- **What:** In the square, dummy-padded net-value matrix, a pair with no date-overlap edge, or with value at or below the floor, gets net value 0. If DGS or the optimal assignment pairs a buyer with such a listing, the buyer is reported as unassigned. Both use the same rule (net value > 0), so they agree on the match rate as well as on surplus.
 - **Why:** A 0 entry is equivalent to the buyer's outside option of staying unassigned, so total surplus and minimum prices are unchanged. It keeps the matrix square and lets the dummy-padding argument from E&K Ch. 10 apply directly.
 - **Traces to:** *Course concept* (dummy nodes for unequal sides).
 
@@ -109,14 +111,15 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
 ### D-15 Results page: both outcomes, plain-language reasons, ratings at the end — *decided*
 - **What:**
   - Headline totals for value created, share of people housed, and envy, for both mechanisms.
-  - A per-person table showing each mechanism's unit, rent and gain, with the viewer's own row marked "(you)".
-  - A per-listing table with a one-sentence reason for each price.
+  - The viewer's own outcome under each mechanism: unit, rent and gain. The admin sees every person (D-09).
+  - A per-listing table with a one-sentence reason for each price. A rent that was never bid up equals the floor, so it shows as "private" to everyone except the person renting that unit and the admin.
   - An arrival-order switch (actual submission order, or a numbered random order).
   - The FCFS spread over 1,000 orders.
   - The fairness and ease ratings form at the bottom, saved against the respondent's anonymous ID.
 - **Why:**
   - Participants rate the outcome against GroupMe right after seeing it.
-  - The reasons speak of competition and posted rent, never the floor, so a sublessor's minimum is never stated. A unit with no competition does still clear at its floor, which is inherent to a reserve price.
+  - The reasons speak of competition and posted rent. A price that never rose equals the floor, so its reason gives no dollar figure ("there were enough similar units for everyone who wanted one"). Only the person who rents such a unit learns its floor, which is inherent to a reserve price.
+  - The reasons must stay true in edge cases: an unrented unit may have been wanted by someone who got a unit they liked more, and a price can stay put even when several people want it, if there are enough similar units. `tests/test_explain.py` covers both.
   - The order switch lets a participant see that FCFS outcomes depend on luck.
 - **Traces to:** *Related work:* Lee & Baykal (2017) on how fair algorithmic division is perceived; *Problem:* FCFS is a matter of arrival luck. Revisit after pilot feedback.
 
@@ -124,7 +127,16 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
 - **What:** `python -m analysis.run_all --only e2` loads the batch from `data/responses/clearsublet.db` and runs only once that database exists. It writes:
   - `e2_pilot_summary.csv`: DGS against FCFS in the actual submission order and over 1,000 random orders.
   - `e2_pilot_orders.csv` and `e2_pilot_surplus.png`: FCFS surplus for each random order, plotted against the DGS value.
-  - `e2_pilot_listings.csv`: each listing's price lift over posted rent and its number of competitors.
-  - `e2_pilot_responses.csv`: completion times and Likert ratings, without respondent IDs.
+  - `e2_pilot_listings.csv`: whether each listing was rented and contested, its number of competitors, and its price lift over posted rent for contested listings only. An uncontested price equals the floor, so posted rent plus its lift would reveal the floor; that cell is left blank.
+  - `e2_pilot_responses.csv`: completion times and Likert ratings next to the respondent's own gain under DGS and under FCFS in submission order, without respondent IDs. This lets E2 check whether ratings simply track who personally did better.
 - **Why:** `results/` is committed to a public repository. Aggregates are fine there; pseudonymous IDs and private floors are not.
 - **Traces to:** D-09 privacy.
+
+### D-17 One participant at a time on a shared laptop; admin in a separate tab — *decided 2026-10-27*
+- **What:**
+  - Participants use one browser tab. A sidebar button, "Start next participant", clears the valuation form and issues a new anonymous ID; the completion timer starts when that participant's form first appears.
+  - A response is inserted, never replaced: a second submit under the same ID is refused. Submission order is the database insertion order, not a one-second timestamp.
+  - Every listing whose dates fit needs either an amount or "not interested"; a blank is no longer recorded silently as $0.
+  - The admin opens a second tab at `/?admin=1`. The Admin page opens or closes Results for participants (a flag shared by every tab), imports `listings.csv` (rejecting invalid rows), removes listings, shows floors and responses, and archives the batch to start empty.
+- **Why:** In-person sessions share one Streamlit session per tab. Without a reset, the next participant inherited the previous one's ID and form, and their submission overwrote the previous response (reproduced in the Streamlit test harness before the fix; `tests/test_app.py` now covers it).
+- **Traces to:** D-08 (local in-person pilot); the *Users & feedback* protocol.

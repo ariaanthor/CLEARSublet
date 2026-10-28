@@ -1,10 +1,10 @@
 """Page 2: a prospective subletter values every listing in the batch."""
 
 import time
-import uuid
 
 import streamlit as st
 
+import participant
 import storage
 from clearsublet import config
 from clearsublet.market import Buyer, Market
@@ -13,23 +13,31 @@ st.title("Value the batch")
 st.caption("Responses are anonymous: we store a random ID, your dates, and your values. "
            "No names or emails. By submitting you agree to their use in a CS 470 class project.")
 
-if "respondent_id" not in st.session_state:
-    st.session_state.respondent_id = "R-" + uuid.uuid4().hex[:6]
-    st.session_state.started_at = time.time()
+respondent_id = participant.current_id()
+
+if st.session_state.get("submitted"):
+    st.success(f"Saved. Your anonymous ID is {respondent_id}.")
+    st.page_link("views/results.py", label="See the results")
+    st.stop()
 
 listings = storage.get_listings()
 if not listings:
     st.info("No listings in the batch yet.")
     st.stop()
 
-c1, c2 = st.columns(2)
-start = c1.date_input("I need a place from", value=config.SUMMER_START)
-end = c2.date_input("until", value=config.SUMMER_END)
+if st.session_state.get("started_at") is None:
+    st.session_state.started_at = time.time()
 
-st.write("For each listing, what is the most you'd pay per month? Tick *not interested* to record 0.")
+c1, c2 = st.columns(2)
+start = c1.date_input("I need a place from", value=config.SUMMER_START, key="need_start")
+end = c2.date_input("until", value=config.SUMMER_END, key="need_end")
+
+st.write("For each listing, what is the most you'd pay per month? "
+         "Enter an amount, or tick *not interested* to record $0.")
 
 probe = Market(listings, [])
 values: dict[str, int] = {}
+missing = []
 for l in listings:
     fits = probe.compatible(Buyer("probe", start, end), l)
     with st.container(border=True):
@@ -41,12 +49,18 @@ for l in listings:
         # TODO(pilot): slider + number input pair; decide the default anchor (D-07).
         v = cols[0].number_input("Max $/month", min_value=0, step=25, value=None,
                                  key=f"v_{l.id}", disabled=not fits or not_interested)
+        if fits and not not_interested and v is None:
+            missing.append(l.id)
         values[l.id] = 0 if (not fits or not_interested or v is None) else int(v)
 
 if st.button("Submit", type="primary"):
     if end <= start:
         st.error("Enter a valid date range.")
+    elif missing:
+        st.error(f"Enter an amount or tick *not interested* for: {', '.join(missing)}.")
+    elif not storage.save_response(Buyer(respondent_id, start, end, values),
+                                   seconds_to_complete=time.time() - st.session_state.started_at):
+        st.error("This participant has already submitted. Click *Start next participant* in the sidebar.")
     else:
-        buyer = Buyer(st.session_state.respondent_id, start, end, values)
-        storage.save_response(buyer, seconds_to_complete=time.time() - st.session_state.started_at)
-        st.success(f"Saved. Your anonymous ID is {buyer.id}.")
+        st.session_state.submitted = True
+        st.rerun()

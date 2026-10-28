@@ -40,3 +40,24 @@ def test_load_listings_fills_blank_floor(tmp_path):
     a, b = load_listings(p)
     assert a.floor == 680
     assert b.floor == 900
+
+
+def test_listing_problems():
+    from clearsublet.market import listing_problems
+
+    ok = Listing("L1", "x", date(2027, 5, 1), date(2027, 8, 1), 800, 680)
+    assert listing_problems(ok) == []
+    assert listing_problems(Listing("L1", "x", date(2027, 8, 1), date(2027, 5, 1), 800, 680))
+    assert listing_problems(Listing("L1", "x", date(2027, 5, 1), date(2027, 8, 1), 800, 900))  # floor > posted
+    assert listing_problems(Listing("L1", "x", date(2027, 5, 1), date(2027, 8, 1), 800, 0))  # $0 floor
+
+
+def test_load_listings_rejects_bad_rows(tmp_path):
+    import pytest
+
+    p = tmp_path / "listings.csv"
+    p.write_text("id,name,start,end,posted_rent,floor\n"
+                 "L1,A,2027-05-15,2027-08-15,800,900\n"
+                 "L1,B,2027-06-01,2027-08-01,1000,900\n")
+    with pytest.raises(ValueError, match="L1: the floor.*L1: duplicate id"):
+        load_listings(p)

@@ -1,4 +1,9 @@
-"""Page 3: DGS clearing-price outcome side by side with one FCFS outcome."""
+"""Page 3: DGS clearing-price outcome side by side with one FCFS outcome.
+
+Participants see the totals, their own row, and listing prices that were bid up.
+A price that never rose equals the sublessor's private floor, so only the person
+renting that unit sees it. The admin tab sees everything.
+"""
 
 import numpy as np
 import streamlit as st
@@ -13,17 +18,12 @@ from clearsublet.metrics import buyer_payoffs, envy_count, gap_pct, match_rate, 
 
 st.title("Results")
 
-with st.expander("Admin"):
-    if st.button("Load data/listings.csv into the batch"):
-        st.success(f"Imported {storage.import_listings_csv()} listings.")
-    if st.button("Run market", type="primary"):
-        st.session_state.market_run = True
-
+admin = st.session_state.get("admin", False)
 listings, buyers = storage.get_listings(), storage.get_buyers()
 st.caption(f"{len(listings)} listings · {len(buyers)} responses")
 
-if not st.session_state.get("market_run"):
-    st.info("Results appear once the admin runs the market on the current batch.")
+if not admin and not storage.results_open():
+    st.info("Results appear once the study admin opens them.")
     st.stop()
 if not listings or not buyers:
     st.warning("The batch needs at least one listing and one response.")
@@ -56,30 +56,47 @@ c3.metric("People who'd rather have someone else's unit, first come first served
 st.caption("Value created = what each matched person would pay minus the sublessor's minimum, summed. "
            "Rent payments move money between people, so they don't change it.")
 
-# Per person.
-st.subheader("Each person")
-dgs_pay, fcfs_pay = buyer_payoffs(market, dgs.assignment, dgs.prices), buyer_payoffs(market, fcfs.assignment, fcfs.prices)
+# Per person: other people's rows would reveal their values (value = gain + rent), so only the admin sees all.
 mine = st.session_state.get("respondent_id")
-st.dataframe([{
-    "respondent": b.id + (" (you)" if b.id == mine else ""),
-    "ClearSublet unit": dgs.assignment[b.id] or "none",
-    "ClearSublet rent": dgs.prices.get(dgs.assignment[b.id]) if dgs.assignment[b.id] else None,
-    "ClearSublet gain": dgs_pay[b.id],
-    "FCFS unit": fcfs.assignment[b.id] or "none",
-    "FCFS rent": fcfs.prices.get(fcfs.assignment[b.id]) if fcfs.assignment[b.id] else None,
-    "FCFS gain": fcfs_pay[b.id],
-} for b in buyers], hide_index=True)
-st.caption("Gain = the most you said you'd pay minus the rent you pay; 0 if you get no unit.")
+dgs_pay, fcfs_pay = buyer_payoffs(market, dgs.assignment, dgs.prices), buyer_payoffs(market, fcfs.assignment, fcfs.prices)
+shown = buyers if admin else [b for b in buyers if b.id == mine]
+st.subheader("Each person" if admin else "Your outcome")
+if shown:
+    st.dataframe([{
+        "respondent": b.id + (" (you)" if b.id == mine else ""),
+        "ClearSublet unit": dgs.assignment[b.id] or "none",
+        "ClearSublet rent": dgs.prices.get(dgs.assignment[b.id]) if dgs.assignment[b.id] else None,
+        "ClearSublet gain": dgs_pay[b.id],
+        "FCFS unit": fcfs.assignment[b.id] or "none",
+        "FCFS rent": fcfs.prices.get(fcfs.assignment[b.id]) if fcfs.assignment[b.id] else None,
+        "FCFS gain": fcfs_pay[b.id],
+    } for b in shown], hide_index=True)
+    st.caption("Gain = the most you said you'd pay minus the rent you pay; 0 if you get no unit.")
+else:
+    st.caption("Submit your values on *Value the batch* to see your own outcome here.")
 
 # Per listing, with the reason for each price.
 st.subheader("Each listing")
 reasons = explain_prices(market, dgs)
+my_unit = dgs.assignment.get(mine)
+
+
+def shown_rent(l) -> str:
+    if l.id not in dgs.assignment.values():
+        return "not rented"
+    if admin or dgs.prices[l.id] > l.floor or l.id == my_unit:
+        return f"${dgs.prices[l.id]:,}"
+    return "private"
+
+
 st.dataframe([{
     "unit": f"{l.id} · {l.name}",
-    "posted rent": l.posted_rent,
-    "ClearSublet rent": dgs.prices[l.id],
+    "posted rent": f"${l.posted_rent:,}",
+    "ClearSublet rent": shown_rent(l),
     "why": reasons[l.id],
 } for l in listings], hide_index=True)
+st.caption("A rent that was never bid up equals the sublessor's private minimum, "
+           "so only the person who rents that unit sees it.")
 
 with st.expander("Across 1,000 random arrival orders"):
     runs = run_fcfs_random(market)
@@ -104,4 +121,4 @@ if mine and mine in market.buyer_by_id:
                 st.error("Pick a rating for both.")
             else:
                 storage.save_ratings(mine, fairness, ease)
-                st.success("Thanks, your ratings are saved.")
+                st.success("Thanks, your ratings are saved. Please hand the laptop back.")

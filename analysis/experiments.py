@@ -16,7 +16,7 @@ from clearsublet.dgs import run_dgs
 from clearsublet.explain import competitors
 from clearsublet.fcfs import run_fcfs, run_fcfs_random
 from clearsublet.market import Market
-from clearsublet.metrics import envy_count, gap_pct, match_rate, total_surplus
+from clearsublet.metrics import buyer_payoffs, envy_count, gap_pct, match_rate, total_surplus
 from clearsublet.vcg import optimal_surplus, vcg_prices
 from data.synthetic import edge_density, generate
 
@@ -121,12 +121,19 @@ def e4_floor_sensitivity(reps: int = 200, n_orders: int = config.FCFS_ORDERS) ->
 
 def e2_pilot(market: Market, submission_order: list[str],
              n_orders: int = config.FCFS_ORDERS) -> dict[str, pd.DataFrame]:
-    """E2 on the real batch. Returns summary, FCFS surplus per random order, and per-listing prices.
+    """E2 on the real batch. Returns summary, FCFS surplus per random order, per-listing prices,
+    and each respondent's gain under both mechanisms.
 
-    Floors are private, so the per-listing table reports prices relative to posted rent only.
+    Floors are private. A price that never rose equals the floor, so the per-listing table
+    gives the lift over posted rent only for contested listings (price above floor).
+    The gains table keeps respondent ids so run_all can join it to the ratings; it drops them before saving.
     """
     dgs = run_dgs(market)
     observed = run_fcfs(market, submission_order)
+    dgs_gain = buyer_payoffs(market, dgs.assignment, dgs.prices)
+    fcfs_gain = buyer_payoffs(market, observed.assignment, observed.prices)
+    gains = pd.DataFrame([{"respondent_id": b, "dgs_gain": dgs_gain[b], "fcfs_gain_submission_order": fcfs_gain[b]}
+                          for b in submission_order])
     summary = evaluate(market, n_orders)
     summary["fcfs_submission_order_surplus"] = total_surplus(market, observed.assignment)
     summary["fcfs_submission_order_envy"] = envy_count(market, observed.assignment, observed.prices)
@@ -139,12 +146,12 @@ def e2_pilot(market: Market, submission_order: list[str],
     per_listing = pd.DataFrame([{
         "listing": l.id,
         "posted_rent": l.posted_rent,
-        "dgs_price": dgs.prices[l.id],
-        "price_lift_over_posted": dgs.prices[l.id] - l.posted_rent,
         "assigned": l.id in winners,
+        "contested": dgs.prices[l.id] > l.floor,
+        "price_lift_over_posted": dgs.prices[l.id] - l.posted_rent if dgs.prices[l.id] > l.floor else None,
         "competitors": len(competitors(market, dgs, l.id)),
     } for l in market.listings])
-    return {"summary": pd.DataFrame([summary]), "orders": orders, "listings": per_listing}
+    return {"summary": pd.DataFrame([summary]), "orders": orders, "listings": per_listing, "gains": gains}
 
 
 def summarize(df: pd.DataFrame, by: str, cols: list[str]) -> pd.DataFrame:

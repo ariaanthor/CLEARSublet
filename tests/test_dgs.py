@@ -40,3 +40,14 @@ def test_accelerated_steps_match_unit_steps(random_markets):
         fast, slow = run_dgs(m), run_dgs(m, accelerate=False)
         assert fast.prices == slow.prices
         assert total_surplus(m, fast.assignment) == total_surplus(m, slow.assignment)
+
+
+def test_value_equal_to_floor_is_unassigned():
+    # Zero net value is the same as staying out; DGS and the optimum must agree on who is housed.
+    from datetime import date
+
+    from clearsublet.market import Buyer, Listing, Market
+
+    summer = (date(2027, 5, 15), date(2027, 8, 15))
+    m = Market([Listing("L1", "a", *summer, 800, 680)], [Buyer("B1", *summer, {"L1": 680})])
+    assert run_dgs(m).assignment == optimal_surplus(m)[1] == {"B1": None}

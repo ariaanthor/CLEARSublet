@@ -7,8 +7,8 @@ Today, students subletting over the summer post in GroupMe or Discord and take w
 ## Layout
 
 ```
-clearsublet/   market.py (data model, overlap graph)  dgs.py  vcg.py  fcfs.py  metrics.py  config.py
-app/           streamlit_app.py  storage.py  views/ (list_unit, value_batch, results)
+clearsublet/   market.py (data model, overlap graph)  dgs.py  vcg.py  fcfs.py  metrics.py  explain.py  config.py
+app/           streamlit_app.py  storage.py  participant.py  views/ (list_unit, value_batch, results, admin)
 data/          listings.csv (real listings, hand-entered)  synthetic.py  responses/ (git-ignored)
 analysis/      run_all.py  experiments.py  plots.py
 results/       figures (PNG) + one CSV per figure
@@ -43,6 +43,8 @@ App:
 streamlit run app/streamlit_app.py
 ```
 
+Participants use the tab that opens (http://localhost:8501). Open a second tab at http://localhost:8501/?admin=1 for the Admin page: import `data/listings.csv`, open or close Results, see responses, and archive practice runs. Between participants, click **Start next participant** in the sidebar (D-17).
+
 Analysis (writes figures and CSVs to `results/`; the full run takes several minutes):
 
 ```powershell
@@ -57,7 +59,7 @@ Add `--quick` for a fast pipeline check, or `--only e1 e3 e4 figures` to run sel
 |---|---|
 | M1 engine (DGS, VCG check, FCFS, metrics) | Done. DGS prices equal VCG prices on 500 random instances. |
 | M2 data | The synthetic generator is done (D-13). `listings.csv` has a header only, waiting for real listings. |
-| M3 app | Done. The Results page shows both outcomes, each person's gain, envy, a reason for each price, and fairness/ease ratings (D-15). D-07 (valuation input) is still open for the pilot. |
+| M3 app | Done. The Results page shows both outcomes, the viewer's own gain, envy, a reason for each price, and fairness/ease ratings (D-15). Shared-laptop participant flow and Admin tab (D-17). D-07 (valuation input) is still open for the pilot. |
 | M4 analysis | E1, E3, E4 and the constricted-set figures are done on synthetic data. The E2 pipeline is ready and runs once the pilot database exists (D-16). |
 | Pilot | Local, in person (D-08). Not started. |
 | Report | Draft in `report/`. Pilot sections and screenshots are marked `\todo`. |

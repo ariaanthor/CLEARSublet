@@ -53,6 +53,22 @@ def default_floor(posted_rent: int, fraction: float = config.FLOOR_FRACTION) -> 
     return round(fraction * posted_rent)
 
 
+def listing_problems(listing: Listing) -> list[str]:
+    """Reasons a listing can't enter the market; empty if it is valid.
+
+    A floor of at least $1 keeps "not interested" ($0) below every floor, and a floor
+    no higher than posted rent keeps FCFS (which charges posted rent) above the floor.
+    """
+    problems = []
+    if listing.end <= listing.start:
+        problems.append("the end date must be after the start date")
+    if listing.posted_rent < 1:
+        problems.append("posted rent must be at least $1")
+    if not 1 <= listing.floor <= listing.posted_rent:
+        problems.append("the floor must be between $1 and the posted rent")
+    return problems
+
+
 class Market:
     """A batch of listings and buyers with date-overlap edges."""
 
@@ -112,21 +128,30 @@ class Market:
 
 
 def load_listings(path: Path = config.LISTINGS_CSV) -> list[Listing]:
-    """Load listings.csv; a blank floor becomes round(FLOOR_FRACTION * posted_rent)."""
+    """Load listings.csv; a blank floor becomes round(FLOOR_FRACTION * posted_rent).
+
+    Raises ValueError naming every invalid row (see listing_problems) or duplicate id.
+    """
     with open(path, newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
-    listings = []
+    listings, errors = [], []
     for r in rows:
         posted = int(r["posted_rent"])
         floor = int(r["floor"]) if r.get("floor", "").strip() else default_floor(posted)
-        listings.append(Listing(
+        listing = Listing(
             id=r["id"].strip(),
             name=r["name"].strip(),
             start=date.fromisoformat(r["start"].strip()),
             end=date.fromisoformat(r["end"].strip()),
             posted_rent=posted,
             floor=floor,
-        ))
+        )
+        errors += [f"{listing.id}: {p}" for p in listing_problems(listing)]
+        if any(l.id == listing.id for l in listings):
+            errors.append(f"{listing.id}: duplicate id")
+        listings.append(listing)
+    if errors:
+        raise ValueError("; ".join(errors))
     return listings
 
 

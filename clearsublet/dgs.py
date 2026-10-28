@@ -85,7 +85,8 @@ def run_dgs(market: Market, accelerate: bool = True, rule: str = "minimal") -> D
         b, l = buyer_ids[i], listing_ids[j]
         if b in market.buyer_by_id and l in market.listing_by_id:
             w = market.net_value(market.buyer_by_id[b], market.listing_by_id[l])
-            if w is not None and w >= 0:  # clipped (missing or negative) edges mean unassigned
+            # Clipped (missing or non-positive) edges mean unassigned, as in vcg.optimal_surplus.
+            if w is not None and w > 0:
                 assignment[b] = l
     prices = {l.id: l.floor + int(p[j]) for j, l in enumerate(market.listings)}
     return DGSResult(assignment, prices, rounds)

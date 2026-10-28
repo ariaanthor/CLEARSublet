@@ -19,13 +19,31 @@ def test_contested_and_uncontested_listings():
     assert competitors(m, r, "L1") == {"B1", "B2"}
     why = explain_prices(m, r)
     assert why["L1"].startswith("2 people wanted this unit")
-    assert "no bidding up" in why["L2"]
-    assert why["L3"].startswith("Nobody")
+    assert why["L2"].startswith("Its price never rose")
+    assert why["L3"].startswith("Not rented")
 
 
-def test_explanations_never_mention_floor_values(random_markets):
-    for m in random_markets[:100]:
-        why = explain_prices(m, run_dgs(m))
+def test_unrented_unit_someone_valued_is_not_called_unwanted():
+    # B1 values L1 above its floor but prefers L2.
+    m = Market([Listing("L1", "a", *SUMMER, 800, 680), Listing("L2", "b", *SUMMER, 800, 680)],
+               [Buyer("B1", *SUMMER, {"L1": 900, "L2": 1000})])
+    why = explain_prices(m, run_dgs(m))
+    assert "liked more" in why["L1"] and not why["L1"].startswith("Nobody")
+
+
+def test_tied_demand_is_not_called_single_demand():
+    # Two people want both units equally: enough units, so no price rises, but not "only one person".
+    m = Market([Listing("L1", "a", *SUMMER, 800, 680), Listing("L2", "b", *SUMMER, 800, 680)],
+               [Buyer("B1", *SUMMER, {"L1": 900, "L2": 900}), Buyer("B2", *SUMMER, {"L1": 900, "L2": 900})])
+    why = explain_prices(m, run_dgs(m))
+    assert all("only one" not in w.lower() and "enough similar units" in w for w in why.values())
+
+
+def test_explanations_never_reveal_floors(random_markets):
+    for m in random_markets[:200]:
+        r = run_dgs(m)
+        why = explain_prices(m, r)
         for l in m.listings:
-            if l.floor != l.posted_rent:
-                assert f"${l.floor}" not in why[l.id]
+            assert f"${l.floor}" not in why[l.id]
+            if r.prices[l.id] == l.floor:  # posted rent minus a gap would give the floor away
+                assert "$" not in why[l.id]

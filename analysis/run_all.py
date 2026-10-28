@@ -66,7 +66,9 @@ def run_e2(quick: bool) -> None:
     market = Market(listings, buyers)
     out = E.e2_pilot(market, [b.id for b in buyers], n_orders=100 if quick else config.FCFS_ORDERS)
     meta = pd.DataFrame(storage.get_response_meta())
-    out["responses"] = meta[["seconds_to_complete", "likert_fairness", "likert_ease"]]  # no ids in results/
+    # Ratings next to each respondent's own gains, so E2 can check whether ratings track personal benefit.
+    responses = meta.merge(out.pop("gains"), on="respondent_id")
+    out["responses"] = responses.drop(columns="respondent_id")  # no ids in results/
     for name, df in out.items():
         df.to_csv(OUT / f"e2_pilot_{name}.csv", index=False)
     s = out["summary"].iloc[0]

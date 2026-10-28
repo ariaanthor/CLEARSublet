@@ -31,4 +31,8 @@ def test_e2_pilot_tables():
     s = out["summary"].iloc[0]
     assert s.dgs_surplus >= s.fcfs_submission_order_surplus
     assert len(out["orders"]) == 50 and len(out["listings"]) == 6
-    assert "floor" not in out["listings"].columns  # floors are private
+    listings = out["listings"]
+    assert "floor" not in listings.columns and "dgs_price" not in listings.columns  # floors are private
+    # An uncontested price equals the floor, so its lift over posted rent must not be reported.
+    assert listings.loc[~listings.contested, "price_lift_over_posted"].isna().all()
+    assert list(out["gains"].respondent_id) == [b.id for b in m.buyers]

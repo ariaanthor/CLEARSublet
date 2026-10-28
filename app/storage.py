@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import contextmanager
 from datetime import date, datetime
 
 from clearsublet import config
@@ -31,14 +32,24 @@ CREATE TABLE IF NOT EXISTS responses (
     likert_fairness INTEGER,
     likert_ease INTEGER
 );
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 """
 
 
-def connect() -> sqlite3.Connection:
+@contextmanager
+def connect():
+    """Open the batch database, commit on success, and always close it."""
     config.RESPONSES_DIR.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(config.DB_PATH)
-    conn.executescript(SCHEMA)
-    return conn
+    try:
+        conn.executescript(SCHEMA)
+        with conn:
+            yield conn
+    finally:
+        conn.close()
 
 
 def save_listing(listing: Listing) -> None:
@@ -48,6 +59,11 @@ def save_listing(listing: Listing) -> None:
             (listing.id, listing.name, listing.start.isoformat(), listing.end.isoformat(),
              listing.posted_rent, listing.floor),
         )
+
+
+def delete_listing(listing_id: str) -> None:
+    with connect() as conn:
+        conn.execute("DELETE FROM listings WHERE id = ?", (listing_id,))
 
 
 def import_listings_csv() -> int:
@@ -71,23 +87,28 @@ def next_listing_id() -> str:
     return f"L{max(nums, default=0) + 1}"
 
 
-def save_response(buyer: Buyer, seconds_to_complete: float | None,
-                  likert_fairness: int | None = None, likert_ease: int | None = None) -> None:
-    with connect() as conn:
-        conn.execute(
-            "INSERT OR REPLACE INTO responses VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (buyer.id, datetime.now().isoformat(timespec="seconds"), buyer.start.isoformat(),
-             buyer.end.isoformat(), json.dumps(buyer.values), seconds_to_complete,
-             likert_fairness, likert_ease),
-        )
+def save_response(buyer: Buyer, seconds_to_complete: float | None) -> bool:
+    """Store a response. Returns False if this respondent already submitted (nothing is overwritten)."""
+    try:
+        with connect() as conn:
+            conn.execute(
+                "INSERT INTO responses (respondent_id, submitted_at, start, end, values_json, seconds_to_complete) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (buyer.id, datetime.now().isoformat(timespec="seconds"), buyer.start.isoformat(),
+                 buyer.end.isoformat(), json.dumps(buyer.values), seconds_to_complete),
+            )
+    except sqlite3.IntegrityError:
+        return False
+    return True
 
 
 def get_buyers() -> list[Buyer]:
-    """Buyers in actual submission order (used as the observed FCFS arrival order)."""
+    """Buyers in actual submission order (used as the observed FCFS arrival order).
+
+    Rows are only ever inserted, so rowid order is submission order, even within one second.
+    """
     with connect() as conn:
-        rows = conn.execute(
-            "SELECT respondent_id, start, end, values_json FROM responses ORDER BY submitted_at"
-        ).fetchall()
+        rows = conn.execute("SELECT respondent_id, start, end, values_json FROM responses ORDER BY rowid").fetchall()
     return [Buyer(r[0], date.fromisoformat(r[1]), date.fromisoformat(r[2]), json.loads(r[3])) for r in rows]
 
 
@@ -101,8 +122,28 @@ def get_response_meta() -> list[dict]:
     """Per-respondent completion time and Likert ratings, in submission order."""
     with connect() as conn:
         rows = conn.execute(
-            "SELECT respondent_id, seconds_to_complete, likert_fairness, likert_ease FROM responses "
-            "ORDER BY submitted_at"
+            "SELECT respondent_id, seconds_to_complete, likert_fairness, likert_ease FROM responses ORDER BY rowid"
         ).fetchall()
     return [dict(respondent_id=r[0], seconds_to_complete=r[1], likert_fairness=r[2], likert_ease=r[3])
             for r in rows]
+
+
+def results_open() -> bool:
+    """Whether the admin has opened the Results page to participants (shared by every browser tab)."""
+    with connect() as conn:
+        row = conn.execute("SELECT value FROM settings WHERE key = 'results_open'").fetchone()
+    return row is not None and row[0] == "1"
+
+
+def set_results_open(is_open: bool) -> None:
+    with connect() as conn:
+        conn.execute("INSERT OR REPLACE INTO settings VALUES ('results_open', ?)", ("1" if is_open else "0",))
+
+
+def archive_batch() -> str | None:
+    """Rename the batch database so the app starts empty. Returns the archive's file name, or None."""
+    if not config.DB_PATH.exists():
+        return None
+    target = config.DB_PATH.with_name(f"{config.DB_PATH.stem}_{datetime.now():%Y%m%d_%H%M%S}.db")
+    config.DB_PATH.rename(target)
+    return target.name
