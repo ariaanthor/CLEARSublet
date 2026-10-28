@@ -13,7 +13,8 @@ import pandas as pd
 
 from clearsublet import config
 from clearsublet.dgs import run_dgs
-from clearsublet.fcfs import run_fcfs_random
+from clearsublet.explain import competitors
+from clearsublet.fcfs import run_fcfs, run_fcfs_random
 from clearsublet.market import Market
 from clearsublet.metrics import envy_count, gap_pct, match_rate, total_surplus
 from clearsublet.vcg import optimal_surplus, vcg_prices
@@ -118,8 +119,32 @@ def e4_floor_sensitivity(reps: int = 200, n_orders: int = config.FCFS_ORDERS) ->
     return _sweep("floor_fraction", FLOOR_FRACTIONS, reps, n_orders)
 
 
-def e2_pilot() -> pd.DataFrame:
-    raise NotImplementedError("M4: E2 (needs real listings and responses)")
+def e2_pilot(market: Market, submission_order: list[str],
+             n_orders: int = config.FCFS_ORDERS) -> dict[str, pd.DataFrame]:
+    """E2 on the real batch. Returns summary, FCFS surplus per random order, and per-listing prices.
+
+    Floors are private, so the per-listing table reports prices relative to posted rent only.
+    """
+    dgs = run_dgs(market)
+    observed = run_fcfs(market, submission_order)
+    summary = evaluate(market, n_orders)
+    summary["fcfs_submission_order_surplus"] = total_surplus(market, observed.assignment)
+    summary["fcfs_submission_order_envy"] = envy_count(market, observed.assignment, observed.prices)
+    summary["fcfs_submission_order_gap_pct"] = 100 * gap_pct(summary["dgs_surplus"],
+                                                             summary["fcfs_submission_order_surplus"])
+    fcfs = run_fcfs_random(market, n_orders)
+    orders = pd.DataFrame({"order": range(n_orders),
+                           "fcfs_surplus": [total_surplus(market, r.assignment) for r in fcfs]})
+    winners = {l: b for b, l in dgs.assignment.items() if l is not None}
+    per_listing = pd.DataFrame([{
+        "listing": l.id,
+        "posted_rent": l.posted_rent,
+        "dgs_price": dgs.prices[l.id],
+        "price_lift_over_posted": dgs.prices[l.id] - l.posted_rent,
+        "assigned": l.id in winners,
+        "competitors": len(competitors(market, dgs, l.id)),
+    } for l in market.listings])
+    return {"summary": pd.DataFrame([summary]), "orders": orders, "listings": per_listing}
 
 
 def summarize(df: pd.DataFrame, by: str, cols: list[str]) -> pd.DataFrame:

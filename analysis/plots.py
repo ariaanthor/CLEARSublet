@@ -72,7 +72,7 @@ def surplus_histogram(fcfs_surplus: pd.Series, dgs_surplus: float, out: Path, ti
     ax.axvline(dgs_surplus, color=BLUE, linewidth=2, label="ClearSublet (DGS)")
     ax.set_xlabel("Total surplus net of floors ($/month)")
     ax.set_ylabel("Arrival orders")
-    ax.legend(frameon=False)
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2)
     ax.set_title(title, loc="left")
     fig.savefig(out)
     plt.close(fig)

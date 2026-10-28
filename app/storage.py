@@ -10,7 +10,7 @@ import sqlite3
 from datetime import date, datetime
 
 from clearsublet import config
-from clearsublet.market import Buyer, Listing, load_listings
+from clearsublet.market import Buyer, Listing, id_key, load_listings
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS listings (
@@ -60,8 +60,15 @@ def import_listings_csv() -> int:
 
 def get_listings() -> list[Listing]:
     with connect() as conn:
-        rows = conn.execute("SELECT id, name, start, end, posted_rent, floor FROM listings ORDER BY id").fetchall()
-    return [Listing(r[0], r[1], date.fromisoformat(r[2]), date.fromisoformat(r[3]), r[4], r[5]) for r in rows]
+        rows = conn.execute("SELECT id, name, start, end, posted_rent, floor FROM listings").fetchall()
+    listings = [Listing(r[0], r[1], date.fromisoformat(r[2]), date.fromisoformat(r[3]), r[4], r[5]) for r in rows]
+    return sorted(listings, key=lambda l: id_key(l.id))
+
+
+def next_listing_id() -> str:
+    """L<n+1> where n is the largest numeric suffix in use, so ids never collide."""
+    nums = [int(l.id[1:]) for l in get_listings() if l.id[:1] == "L" and l.id[1:].isdigit()]
+    return f"L{max(nums, default=0) + 1}"
 
 
 def save_response(buyer: Buyer, seconds_to_complete: float | None,
@@ -82,3 +89,20 @@ def get_buyers() -> list[Buyer]:
             "SELECT respondent_id, start, end, values_json FROM responses ORDER BY submitted_at"
         ).fetchall()
     return [Buyer(r[0], date.fromisoformat(r[1]), date.fromisoformat(r[2]), json.loads(r[3])) for r in rows]
+
+
+def save_ratings(respondent_id: str, fairness: int, ease: int) -> None:
+    with connect() as conn:
+        conn.execute("UPDATE responses SET likert_fairness = ?, likert_ease = ? WHERE respondent_id = ?",
+                     (fairness, ease, respondent_id))
+
+
+def get_response_meta() -> list[dict]:
+    """Per-respondent completion time and Likert ratings, in submission order."""
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT respondent_id, seconds_to_complete, likert_fairness, likert_ease FROM responses "
+            "ORDER BY submitted_at"
+        ).fetchall()
+    return [dict(respondent_id=r[0], seconds_to_complete=r[1], likert_fairness=r[2], likert_ease=r[3])
+            for r in rows]

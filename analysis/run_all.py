@@ -52,6 +52,31 @@ def run_e4(quick: bool) -> None:
                    "fcfs_match_rate_mean_mean"]].round(3).to_string(index=False))
 
 
+def run_e2(quick: bool) -> None:
+    """Pilot results from the app's database. Skipped until listings and responses exist."""
+    if not config.DB_PATH.exists():
+        print("skipped: no pilot database yet (data/responses/clearsublet.db)")
+        return
+    from app import storage  # imported here so the other steps never create the database
+
+    listings, buyers = storage.get_listings(), storage.get_buyers()
+    if not listings or not buyers:
+        print(f"skipped: {len(listings)} listings, {len(buyers)} responses")
+        return
+    market = Market(listings, buyers)
+    out = E.e2_pilot(market, [b.id for b in buyers], n_orders=100 if quick else config.FCFS_ORDERS)
+    meta = pd.DataFrame(storage.get_response_meta())
+    out["responses"] = meta[["seconds_to_complete", "likert_fairness", "likert_ease"]]  # no ids in results/
+    for name, df in out.items():
+        df.to_csv(OUT / f"e2_pilot_{name}.csv", index=False)
+    s = out["summary"].iloc[0]
+    plots.surplus_histogram(out["orders"]["fcfs_surplus"], s["dgs_surplus"], OUT / "e2_pilot_surplus.png",
+                            f"Pilot batch: {len(buyers)} respondents, {len(listings)} listings")
+    print(f"DGS ${s.dgs_surplus:.0f}, FCFS mean ${s.fcfs_mean:.0f} (gap {s.gap_pct:.1f}%), "
+          f"submission order ${s.fcfs_submission_order_surplus:.0f}; "
+          f"median completion {meta.seconds_to_complete.median() / 60:.1f} min")
+
+
 def _figure_round(market: Market, min_buyers: int = 3, min_listings: int = 2):
     """First DGS round whose constricted set is big enough to be worth drawing."""
     return next((r for r in run_dgs(market).rounds
@@ -77,7 +102,7 @@ def run_network_figures() -> None:
               f"raise {log.neighborhood} by {log.step}")
 
 
-STEPS = {"e1": run_e1, "e3": run_e3, "e4": run_e4, "figures": lambda quick: run_network_figures()}
+STEPS = {"e1": run_e1, "e2": run_e2, "e3": run_e3, "e4": run_e4, "figures": lambda quick: run_network_figures()}
 
 
 def main() -> None:
@@ -89,7 +114,6 @@ def main() -> None:
     for name in args.only or STEPS:
         print(f"== {name}")
         STEPS[name](args.quick)
-    print("== e2: skipped until real listings and pilot responses exist")
 
 
 if __name__ == "__main__":

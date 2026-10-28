@@ -7,13 +7,12 @@ lowest listing id. Price paid is the posted rent. (D-06)
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 
 import numpy as np
 
 from clearsublet import config
-from clearsublet.market import Market
+from clearsublet.market import Market, id_key
 
 
 @dataclass
@@ -23,18 +22,13 @@ class FCFSResult:
     prices: dict[str, int]  # listing id -> posted rent
 
 
-def _id_key(listing_id: str) -> tuple:
-    """Natural sort key so that L2 < L10."""
-    return tuple(int(t) if t.isdigit() else t for t in re.split(r"(\d+)", listing_id))
-
-
 def rankings(market: Market) -> dict[str, list[str]]:
     """Buyer id -> acceptable listing ids, best payoff first, lowest id first on ties."""
     ranked = {}
     for b in market.buyers:
         acceptable = [(b.values.get(l.id, 0) - l.posted_rent, l.id) for l in market.listings
                       if market.compatible(b, l) and b.values.get(l.id, 0) >= l.posted_rent]
-        ranked[b.id] = [l_id for _, l_id in sorted(acceptable, key=lambda t: (-t[0], _id_key(t[1])))]
+        ranked[b.id] = [l_id for _, l_id in sorted(acceptable, key=lambda t: (-t[0], id_key(t[1])))]
     return ranked
 
 

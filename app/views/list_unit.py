@@ -27,7 +27,7 @@ if submitted:
     if not name or end <= start:
         st.error("Enter a unit description and a valid date range.")
     else:
-        listing_id = f"L{len(storage.get_listings()) + 1}"
+        listing_id = storage.next_listing_id()
         storage.save_listing(Listing(
             id=listing_id, name=name, start=start, end=end, posted_rent=int(posted_rent),
             floor=int(floor) if floor is not None else default_floor(int(posted_rent)),

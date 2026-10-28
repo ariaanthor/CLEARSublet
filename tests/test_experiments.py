@@ -21,3 +21,14 @@ def test_evaluate_row():
     assert row["dgs_envy"] == 0
     assert row["dgs_surplus"] >= row["fcfs_p95"] >= row["fcfs_p5"]
     assert 0 <= row["gap_pct"] <= 100
+
+
+def test_e2_pilot_tables():
+    from analysis.experiments import e2_pilot
+
+    m = Market(*generate(6, 1.5, 0.7, seed=4))
+    out = e2_pilot(m, [b.id for b in m.buyers], n_orders=50)
+    s = out["summary"].iloc[0]
+    assert s.dgs_surplus >= s.fcfs_submission_order_surplus
+    assert len(out["orders"]) == 50 and len(out["listings"]) == 6
+    assert "floor" not in out["listings"].columns  # floors are private

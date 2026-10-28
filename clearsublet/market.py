@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -37,6 +38,11 @@ class Buyer:
     start: date
     end: date
     values: dict[str, int] = field(default_factory=dict)  # listing_id -> $/month; 0 = not interested
+
+
+def id_key(item_id: str) -> tuple:
+    """Natural sort key so that L2 < L10."""
+    return tuple(int(t) if t.isdigit() else t for t in re.split(r"(\d+)", item_id))
 
 
 def overlap_days(a_start: date, a_end: date, b_start: date, b_end: date) -> int:

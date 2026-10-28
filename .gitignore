@@ -9,3 +9,12 @@ data/responses/*
 
 # Word lock files
 ~$*.docx
+
+# LaTeX build files
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.log
+report/*.out
+report/*.pdf
+report/*.synctex.gz

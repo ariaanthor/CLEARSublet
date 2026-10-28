@@ -105,3 +105,26 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
 - **What:** `fig_constricted_set_*.png` draws the preferred-seller graph at the first DGS round whose constricted set has at least 3 subletters and 2 listings. One version uses a synthetic 4-listing batch; the other uses round 0 of the E&K Ch. 10 example, which readers can check by hand.
 - **Why:** It ties the app's pricing step visually to the constricted-set concept from Ch. 10. A small batch keeps the figure readable at column width.
 - **Traces to:** *Course concept* (E&K Ch. 10).
+
+### D-15 Results page: both outcomes, plain-language reasons, ratings at the end — *decided*
+- **What:**
+  - Headline totals for value created, share of people housed, and envy, for both mechanisms.
+  - A per-person table showing each mechanism's unit, rent and gain, with the viewer's own row marked "(you)".
+  - A per-listing table with a one-sentence reason for each price.
+  - An arrival-order switch (actual submission order, or a numbered random order).
+  - The FCFS spread over 1,000 orders.
+  - The fairness and ease ratings form at the bottom, saved against the respondent's anonymous ID.
+- **Why:**
+  - Participants rate the outcome against GroupMe right after seeing it.
+  - The reasons speak of competition and posted rent, never the floor, so a sublessor's minimum is never stated. A unit with no competition does still clear at its floor, which is inherent to a reserve price.
+  - The order switch lets a participant see that FCFS outcomes depend on luck.
+- **Traces to:** *Related work:* Lee & Baykal (2017) on how fair algorithmic division is perceived; *Problem:* FCFS is a matter of arrival luck. Revisit after pilot feedback.
+
+### D-16 E2 reads the app's database; pilot results carry no IDs or floors — *decided*
+- **What:** `python -m analysis.run_all --only e2` loads the batch from `data/responses/clearsublet.db` and runs only once that database exists. It writes:
+  - `e2_pilot_summary.csv`: DGS against FCFS in the actual submission order and over 1,000 random orders.
+  - `e2_pilot_orders.csv` and `e2_pilot_surplus.png`: FCFS surplus for each random order, plotted against the DGS value.
+  - `e2_pilot_listings.csv`: each listing's price lift over posted rent and its number of competitors.
+  - `e2_pilot_responses.csv`: completion times and Likert ratings, without respondent IDs.
+- **Why:** `results/` is committed to a public repository. Aggregates are fine there; pseudonymous IDs and private floors are not.
+- **Traces to:** D-09 privacy.

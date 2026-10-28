@@ -16,6 +16,7 @@ tests/         pytest suite + fixtures/
 DECISIONS.md   design decisions and what each traces to
 FEEDBACK.md    pilot session log
 MIDTERM_PLAN.md
+report/        main.tex (ACM CHI style), references.bib, README (Overleaf steps)
 ```
 
 ## Setup (Windows, PowerShell)
@@ -56,6 +57,7 @@ Add `--quick` for a fast pipeline check, or `--only e1 e3 e4 figures` to run sel
 |---|---|
 | M1 engine (DGS, VCG check, FCFS, metrics) | Done. DGS prices equal VCG prices on 500 random instances. |
 | M2 data | The synthetic generator is done (D-13). `listings.csv` has a header only, waiting for real listings. |
-| M3 app | All three pages and SQLite storage are wired up. "Run market" works. Results still needs per-person surplus, envy, and price explanations. |
-| M4 analysis | E1, E3, E4 and the constricted-set figures are done on synthetic data. E2 waits for pilot responses. |
-| Pilot | Local, in person (D-08) |
+| M3 app | Done. The Results page shows both outcomes, each person's gain, envy, a reason for each price, and fairness/ease ratings (D-15). D-07 (valuation input) is still open for the pilot. |
+| M4 analysis | E1, E3, E4 and the constricted-set figures are done on synthetic data. The E2 pipeline is ready and runs once the pilot database exists (D-16). |
+| Pilot | Local, in person (D-08). Not started. |
+| Report | Draft in `report/`. Pilot sections and screenshots are marked `\todo`. |
