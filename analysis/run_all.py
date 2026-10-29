@@ -32,14 +32,18 @@ def run_e1(quick: bool) -> None:
 def run_e3(quick: bool) -> None:
     raw = E.e3_network_structure(reps=5 if quick else 100, n_orders=100 if quick else config.FCFS_ORDERS)
     raw.to_csv(OUT / "e3_network_structure_synthetic_raw.csv", index=False)
-    for param, xlabel, title in [
+    sweeps = [
         ("buyer_ratio", "Subletters per listing", "FCFS loss vs. competition (synthetic)"),
         ("overlap_density", "Share of subletter-listing pairs whose dates overlap",
          "FCFS loss vs. date-overlap density (synthetic)"),
-    ]:
-        summary = E.summarize(raw[raw.sweep == param], param, SUMMARY_COLS)
+    ]
+    summaries = {param: E.summarize(raw[raw.sweep == param], param, SUMMARY_COLS) for param, _, _ in sweeps}
+    # The two panels sit side by side in the report (Figure 3), so they share a y-axis.
+    ymax = 1.05 * max((s.gap_pct_mean + s.gap_pct_ci95).max() for s in summaries.values())
+    for param, xlabel, title in sweeps:
+        summary = summaries[param]
         summary.to_csv(OUT / f"e3_{param}_synthetic.csv", index=False)
-        plots.gap_sweep(summary, param, OUT / f"e3_{param}_synthetic.png", title, xlabel)
+        plots.gap_sweep(summary, param, OUT / f"e3_{param}_synthetic.png", title, xlabel, ymax=ymax)
         print(summary[[param, "gap_pct_mean", "gap_pct_ci95", "fcfs_envy_mean_mean"]].round(2).to_string(index=False))
 
 

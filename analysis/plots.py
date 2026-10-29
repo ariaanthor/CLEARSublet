@@ -48,8 +48,12 @@ def _style_axes(ax) -> None:
     ax.set_axisbelow(True)
 
 
-def gap_sweep(summary: pd.DataFrame, x: str, out: Path, title: str, xlabel: str) -> None:
-    """Mean FCFS gap % (with 95% CI band) against one swept parameter (E3, E4)."""
+def gap_sweep(summary: pd.DataFrame, x: str, out: Path, title: str, xlabel: str,
+              ymax: float | None = None) -> None:
+    """Mean FCFS gap % (with 95% CI band) against one swept parameter (E3, E4).
+
+    Pass the same `ymax` to panels that are compared side by side.
+    """
     fig, ax = plt.subplots(figsize=(3.4, 2.3))
     _style_axes(ax)
     mean, ci = summary["gap_pct_mean"], summary["gap_pct_ci95"]
@@ -58,7 +62,7 @@ def gap_sweep(summary: pd.DataFrame, x: str, out: Path, title: str, xlabel: str)
             markeredgecolor=SURFACE, markeredgewidth=0.8)
     ax.set_xlabel(xlabel)
     ax.set_ylabel("Surplus FCFS loses vs. DGS (%)")
-    ax.set_ylim(bottom=0)
+    ax.set_ylim(0, ymax)
     ax.set_title(title, loc="left")
     fig.savefig(out)
     plt.close(fig)

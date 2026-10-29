@@ -21,8 +21,8 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
 - **What:** Each DGS round raises prices only on the neighborhood of a *minimal* over-demanded set, not on any constricted set.
 - **Why:** This guarantees the final prices are the minimum clearing prices, which equal VCG prices, so a subletter has no incentive to misreport. The textbook "any constricted set" rule doesn't guarantee minimum prices. `tests/test_dgs.py::test_dgs_prices_equal_vcg` checks this property.
 - **Limit:** the guarantee covers subletters only. Floors are reports too, and a sublessor can raise a price by overstating the floor. The design treats floors as given.
-- **Verified 2026-10-27 (E1):** DGS prices equal independently computed VCG prices on all 500 synthetic E1 markets; 409 of them have at least one price above its floor.
-- **Counter-check:** raising prices on a coarser constricted set (every listing anyone demands) over-priced 80 of the same 500 markets, by up to $212. The test catches this, so the minimal-set rule matters in practice, not just in theory.
+- **Verified 2026-10-27, re-run 2026-10-28 with the 0.75 floor in the mix (E1):** DGS prices equal independently computed VCG prices on all 500 synthetic E1 markets; 415 of them have at least one price above its floor.
+- **Counter-check:** raising prices on a coarser constricted set (every listing anyone demands) over-priced 85 of the same 500 markets, by up to $247. The test catches this, so the minimal-set rule matters in practice, not just in theory.
 - **How the minimal set is found:** Start from the listings reachable by alternating paths from unmatched buyers. Then repeatedly drop a listing whenever what remains still contains an over-demanded subset, using Hall's theorem: a set has one iff the buyers who demand only inside it can't all be matched.
 - **Traces to:** *Related work:* Demange, Gale & Sotomayor (1986) and Leonard (1983).
 

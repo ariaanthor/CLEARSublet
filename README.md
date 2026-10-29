@@ -62,4 +62,4 @@ Add `--quick` for a fast pipeline check, or `--only e1 e2s e3 e4 figures` to run
 | M3 app | Done. The Results page shows both outcomes, the viewer's own gain, envy, a reason for each price, and fairness/ease ratings (D-15). Shared-laptop participant flow and Admin tab (D-17). D-07 (valuation input) is still open for the pilot. |
 | M4 analysis | E1, E3, E4, the constricted-set figures and a simulated pilot (E2 on synthetic pilot-sized batches, D-19) are done. Real E2 runs once the pilot database exists (D-16). |
 | Pilot | Local, in person (D-08). Not started. |
-| Report | Draft in `report/`, with app screenshots on a synthetic demo batch (`report/screenshots.py`). Pilot sections are marked `\todo`. |
+| Report | Midterm version in `report/` (5-page body), with app screenshots on a synthetic demo batch (`report/screenshots.py`). Section 5 says no participant sessions have run yet. |
