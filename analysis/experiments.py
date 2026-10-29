@@ -1,7 +1,8 @@
 """Experiments for the report. Each returns a DataFrame; run_all.py saves CSVs and figures.
 
 E1  correctness: surplus / VCG-price / envy match rates over random instances
-E2  pilot: DGS vs FCFS distribution on real listings + responses
+E2  pilot: DGS vs FCFS distribution on real listings + responses; until those exist,
+    e2_synthetic runs pilot-sized synthetic batches
 E3  network structure: FCFS gap % vs buyer-to-listing ratio and overlap density (synthetic)
 E4  sensitivity: gap % under floor fractions 0.75 / 0.80 / 0.85 / 0.90 / 1.00 (synthetic)
 """
@@ -16,7 +17,7 @@ from clearsublet.dgs import run_dgs
 from clearsublet.explain import competitors
 from clearsublet.fcfs import run_fcfs, run_fcfs_random
 from clearsublet.market import Market
-from clearsublet.metrics import buyer_payoffs, envy_count, gap_pct, match_rate, total_surplus
+from clearsublet.metrics import buyer_payoffs, envy_count, gap_pct, match_rate, surplus_split, total_surplus
 from clearsublet.vcg import optimal_surplus, vcg_prices
 from data.synthetic import edge_density, generate
 
@@ -27,6 +28,7 @@ FLOOR_FRACTIONS = [0.75, 0.80, 0.85, 0.90, 1.00]
 N_LISTINGS = 8
 BASE_RATIO = 1.5
 BASE_DENSITY = 0.6
+E2_SEED = 1000  # first seed of the simulated-pilot batches, clear of the sweeps' seeds 0-199
 RATIOS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0]
 DENSITIES = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
 
@@ -117,6 +119,34 @@ def e3_network_structure(reps: int = 100, n_orders: int = config.FCFS_ORDERS) ->
 
 def e4_floor_sensitivity(reps: int = 200, n_orders: int = config.FCFS_ORDERS) -> pd.DataFrame:
     return _sweep("floor_fraction", FLOOR_FRACTIONS, reps, n_orders)
+
+
+def e2_synthetic(reps: int = 200, n_orders: int = config.FCFS_ORDERS) -> pd.DataFrame:
+    """E2 stand-in until pilot data exists: batches the size of the planned pilot (synthetic).
+
+    Each row is one batch: the evaluate() row, who receives the surplus under each mechanism,
+    and how contested listings are priced against posted rent. Seeds start at E2_SEED, so these
+    batches are independent of the E3/E4 sweeps.
+    """
+    rows = []
+    for rep in range(reps):
+        market = Market(*generate(N_LISTINGS, BASE_RATIO, BASE_DENSITY, seed=E2_SEED + rep))
+        dgs = run_dgs(market)
+        fcfs_split = np.array([surplus_split(market, r.assignment, r.prices)
+                               for r in run_fcfs_random(market, n_orders, seed=rep)])
+        dgs_sublessors, dgs_subletters = surplus_split(market, dgs.assignment, dgs.prices)
+        lifts = [dgs.prices[l.id] - l.posted_rent for l in market.listings if dgs.prices[l.id] > l.floor]
+        rows.append({
+            "rep": rep,
+            **evaluate(market, n_orders, seed=rep),
+            "dgs_sublessor_surplus": dgs_sublessors,
+            "dgs_subletter_surplus": dgs_subletters,
+            "fcfs_sublessor_surplus_mean": fcfs_split[:, 0].mean(),
+            "fcfs_subletter_surplus_mean": fcfs_split[:, 1].mean(),
+            "contested_above_posted": sum(x > 0 for x in lifts),
+            "contested_lift_mean": float(np.mean(lifts)) if lifts else np.nan,
+        })
+    return pd.DataFrame(rows)
 
 
 def e2_pilot(market: Market, submission_order: list[str],

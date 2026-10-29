@@ -51,7 +51,7 @@ Analysis (writes figures and CSVs to `results/`; the full run takes several minu
 python -m analysis.run_all
 ```
 
-Add `--quick` for a fast pipeline check, or `--only e1 e3 e4 figures` to run selected steps.
+Add `--quick` for a fast pipeline check, or `--only e1 e2s e3 e4 figures` to run selected steps. `e2s` is the simulated pilot (E2 on synthetic pilot-sized batches, D-19); `e2` runs on the real pilot database once it exists.
 
 ## Status
 
@@ -60,6 +60,6 @@ Add `--quick` for a fast pipeline check, or `--only e1 e3 e4 figures` to run sel
 | M1 engine (DGS, VCG check, FCFS, metrics) | Done. DGS prices equal VCG prices on 500 random instances. |
 | M2 data | The synthetic generator is done (D-13). `listings.csv` has a header only, waiting for real listings. |
 | M3 app | Done. The Results page shows both outcomes, the viewer's own gain, envy, a reason for each price, and fairness/ease ratings (D-15). Shared-laptop participant flow and Admin tab (D-17). D-07 (valuation input) is still open for the pilot. |
-| M4 analysis | E1, E3, E4 and the constricted-set figures are done on synthetic data. The E2 pipeline is ready and runs once the pilot database exists (D-16). |
+| M4 analysis | E1, E3, E4, the constricted-set figures and a simulated pilot (E2 on synthetic pilot-sized batches, D-19) are done. Real E2 runs once the pilot database exists (D-16). |
 | Pilot | Local, in person (D-08). Not started. |
 | Report | Draft in `report/`, with app screenshots on a synthetic demo batch (`report/screenshots.py`). Pilot sections are marked `\todo`. |

@@ -147,3 +147,12 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
   - `report/screenshots.py` captures Figure 1 from the real app on a synthetic demo batch held in a temporary database (`CLEARSUBLET_DB`), and the caption says so.
 - **Why:** On a narrow window the data grid cut the price reasons off mid-sentence. The screenshots must not present invented listings as real ones (no real listings exist yet), and the real batch database must not be touched.
 - **Traces to:** D-15 (price reasons); the handoff rule against inventing real listings.
+
+### D-19 Simulated pilot (E2 on synthetic data) until real responses exist; demo batch for feedback sessions — *decided 2026-10-28*
+- **What:**
+  - `python -m analysis.run_all --only e2s` runs E2 on 200 synthetic batches the size of the planned pilot (8 listings, 12 subletters, overlap density 0.6, seeds from 1000 so they don't overlap E3/E4). It also adds who receives the surplus (sublessors above their floors vs. subletters above their rent) and how contested listings price against posted rent.
+  - The first of those batches is pushed through the app's storage in a throwaway database and analysed by the same code as the real pilot, producing `results/e2_synthetic_*` and `e2_synthetic_surplus.png`.
+  - The Admin page can load a synthetic demo batch (8 listings, 12 synthetic subletters S1–S12) into an empty batch, so feedback sessions can run before real listings exist.
+- **Why:** The midterm report needs E2 numbers before real listings are collected. Every synthetic output says so in its file name, plot title, and the report text. The demo batch is only offered on an empty batch so synthetic and real responses never mix.
+- **Finding that feeds back into the design:** most of the efficiency gain goes to sublessors (+32% above floors) rather than subletters (+6%), and individual subletters split roughly evenly between doing better under DGS or FCFS. This motivates logging each respondent's own gain next to their ratings (D-16) and is a question for the pilot.
+- **Traces to:** D-13 (synthetic generator), D-16 (E2 pipeline).

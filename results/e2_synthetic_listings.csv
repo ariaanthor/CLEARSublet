@@ -1,0 +1,9 @@
+listing,posted_rent,assigned,contested,price_lift_over_posted,competitors
+L1,1225,True,True,84,5
+L2,825,True,True,219,2
+L3,800,True,True,302,2
+L4,1175,True,True,97,4
+L5,1000,True,True,-177,2
+L6,725,True,True,-36,2
+L7,800,True,True,-28,5
+L8,750,True,True,88,3

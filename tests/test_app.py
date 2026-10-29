@@ -73,3 +73,9 @@ def test_next_participant_gets_a_fresh_id_and_blank_form():
 
     second = at.session_state.respondent_id
     assert [(b.id, b.values) for b in storage.get_buyers()] == [(first, {"L1": 900}), (second, {"L1": 1200})]
+
+
+def test_demo_batch_loads_synthetic_listings_and_responses():
+    assert storage.load_demo_batch() == (8, 12)
+    assert len(storage.get_listings()) == 8
+    assert [b.id for b in storage.get_buyers()][:2] == ["S1", "S2"]

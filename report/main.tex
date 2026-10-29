@@ -32,8 +32,8 @@ This first-come-first-served (FCFS) process solves discovery but not allocation:
 ClearSublet replaces it with the bipartite matching market of Easley and Kleinberg~\cite{easley2010networks}: listings and subletters are connected when their dates overlap, and the Demange--Gale--Sotomayor (DGS) ascending auction~\cite{demange1986multi} computes market-clearing prices and an assignment.
 So far I have built and verified the market engine, a three-page prototype, and an analysis pipeline.
 The auction lands exactly on the minimum clearing prices (equal to VCG prices) on all 500 test instances.
-On synthetic batches sized like the planned pilot, FCFS loses 9--26\% of achievable surplus, and the loss is driven mainly by how many subletters compete for each listing.
-A pilot with UIUC students is next.
+On synthetic batches, FCFS loses 9--26\% of achievable surplus, driven mainly by how many subletters compete for each listing; at the planned pilot size it loses 16\% on average, and most of ClearSublet's gain goes to sublessors.
+Sessions with UIUC students are next.
 \end{abstract}
 
 \keywords{matching markets, ascending auctions, housing allocation, market design}
@@ -43,62 +43,44 @@ A pilot with UIUC students is next.
 %% ---------------------------------------------------------------------------
 \section{Introduction}
 
-Most college students leave their unit empty over the summer for an internship, a co-op, or a trip home, and finding a subletter is an afterthought.
-They post the same message to every GroupMe, Discord, Instagram, and Facebook group they can find and take whoever replies first.
-This wastes value on both sides.
-Sublessors under-price out of urgency.
-Subletters cannot compare offers because there is no single market to compare them in.
-Most importantly, the unit goes to the fastest responder, not the person who values it most.
+Most students leave their unit empty over the summer, and finding a subletter is an afterthought: they post the same message to every GroupMe, Discord, and Facebook group they can find and take whoever replies first.
+Sublessors under-price out of urgency, subletters cannot compare offers, and the unit goes to the fastest responder rather than the person who values it most.
 Existing student sublease tools~\cite{homey2026,subleasier2025,sublettingu2026,subleaseiv2025} make listings easier to find and trust, but they leave this allocation step untouched.
 
 \textbf{Why it is hard.}
-Allocating sublets well is a two-sided market problem with four complications:
-\begin{itemize}
-  \item \emph{Private values.} Only each student knows what a unit is worth to them. A mechanism must give subletters no reason to misreport.
-  \item \emph{Date constraints.} A subletter can use only units whose dates fit, so the market is a \emph{sparse} bipartite graph, not a full one.
-  \item \emph{A thin, congested market.} Each campus batch has only tens of participants, and offers expire quickly~\cite{roth2008learned}.
-  \item \emph{Usability.} Students will not learn to bid. The mechanism has to be as simple as filling in a form.
-\end{itemize}
+Allocating sublets is a two-sided market problem with four complications.
+Values are private, so a mechanism must give subletters no reason to misreport.
+Dates limit who can use which unit, so the market is a \emph{sparse} bipartite graph.
+Each campus batch is thin, with only tens of participants, and offers expire quickly~\cite{roth2008learned}.
+And students will not learn to bid, so the mechanism has to be as simple as filling in a form.
 
 \textbf{Contribution and progress.}
-ClearSublet collects one valuation per subletter for each listing in a batch.
-It runs the DGS auction on the resulting bipartite graph and shows the outcome next to a simulated FCFS outcome on the same responses.
-Built so far:
-\begin{itemize}
-  \item \textbf{Market engine.} A DGS implementation that raises prices on a \emph{minimal} over-demanded set. It matches independently computed VCG prices on 500 of 500 random instances (Section~\ref{sec:analysis}).
-  \item \textbf{Prototype.} A working three-page app (list a unit, value the batch, see results) with anonymous storage and plain-language price explanations (Section~\ref{sec:design}).
-  \item \textbf{Network analysis.} Synthetic experiments showing how competition and date overlap drive the FCFS loss (Section~\ref{sec:analysis}).
-  \item \textbf{Pilot.} A study protocol and logging pipeline. \todo{pilot status: number of sessions run so far}
-\end{itemize}
+ClearSublet collects one valuation per subletter for each listing in a batch, runs the DGS auction on the resulting graph, and shows the outcome next to a simulated FCFS outcome on the same responses.
+Built so far: a market engine that raises prices on a \emph{minimal} over-demanded set and matches independently computed VCG prices on 500 of 500 instances; a working three-page app with anonymous storage and plain-language price explanations (Section~\ref{sec:design}); synthetic experiments on how competition and date overlap drive the FCFS loss (Section~\ref{sec:analysis}); and a study protocol and logging pipeline, run end to end on simulated pilot-sized batches.
+Sessions with students have not run yet.
 
 %% ---------------------------------------------------------------------------
 \section{Related Work}
 \label{sec:related}
 
 Table~\ref{tab:related} summarizes the closest apps and papers.
-Three threads matter.
 
 \textbf{Student sublease platforms.}
-Homey~\cite{homey2026}, Subleasier~\cite{subleasier2025}, SublettingU~\cite{sublettingu2026}, and SubleaseIV~\cite{subleaseiv2025} all reduce search friction through swipe browsing, AI-assisted listings, or \texttt{.edu} verification.
-None of them decides who gets a unit or at what price; that is still settled by whoever messages first or negotiates hardest.
+Homey~\cite{homey2026}, Subleasier~\cite{subleasier2025}, SublettingU~\cite{sublettingu2026}, and SubleaseIV~\cite{subleaseiv2025} reduce search friction through swipe browsing, AI-assisted listings, or \texttt{.edu} verification, but none decides who gets a unit or at what price.
 ClearSublet is meant to sit \emph{on top of} such boards, as an allocation step over the listings they surface.
 
 \textbf{Assignment markets and auctions.}
 Shapley and Shubik~\cite{shapley1971assignment} showed that unit-demand assignment markets have competitive prices forming a lattice with a minimum element.
-Demange, Gale, and Sotomayor~\cite{demange1986multi} gave an ascending auction that reaches that minimum by raising prices on minimal over-demanded sets.
-Leonard~\cite{leonard1983elicitation} showed that the minimum prices coincide with Vickrey--Clarke--Groves payments~\cite{vickrey1961counterspeculation}, so truthful reporting is a dominant strategy for buyers.
-Easley and Kleinberg~\cite{easley2010networks} present the same auction through preferred-seller graphs and constricted sets, which is the version taught in this course.
-Bertsekas' auction algorithm~\cite{bertsekas1988auction} computes the same assignment faster, but the prices it produces depend on a step size and are not guaranteed to be minimal.
-This literature supplies ClearSublet's mechanism. What it lacks is a deployment for informal peer-to-peer housing, where participants are untrained and the market is tiny.
+DGS~\cite{demange1986multi} gave an ascending auction that reaches it by raising prices on minimal over-demanded sets, and Leonard~\cite{leonard1983elicitation} showed that these minimum prices equal Vickrey--Clarke--Groves payments~\cite{vickrey1961counterspeculation}, so truthful reporting is a dominant strategy for buyers.
+Easley and Kleinberg~\cite{easley2010networks} teach the same auction through preferred-seller graphs and constricted sets.
+Bertsekas' auction algorithm~\cite{bertsekas1988auction} is faster, but its prices depend on a step size and need not be minimal.
+What this literature lacks is a deployment among untrained participants in a tiny, informal market.
 
 \textbf{Allocation without prices, and perceived fairness.}
-FCFS with random arrival is \emph{random serial dictatorship} at fixed prices~\cite{abdulkadiroglu1998rsd}.
-It is strategy-proof and simple, but it ignores how intensely people want each unit.
-Stable matching~\cite{gale1962college} also has no prices, and it needs two-sided rankings that a sublessor is unlikely to provide.
-The closest HCI deployments are fair-division tools such as Spliddit~\cite{goldman2015spliddit}, whose envy-free rent division for roommates~\cite{gal2016fairest} uses quasilinear valuations as ClearSublet does.
-Lee and Baykal~\cite{lee2017algorithmic} found that groups perceived algorithmically mediated division as less fair than division reached through discussion.
-That finding motivates ClearSublet's plain-language price explanations, and it is why perceived fairness is measured directly rather than assumed.
-Spliddit divides a fixed rent among people who already share an apartment. ClearSublet instead clears a market between strangers with a reserve price on each unit.
+FCFS with random arrival is \emph{random serial dictatorship} at fixed prices~\cite{abdulkadiroglu1998rsd}: strategy-proof and simple, but blind to how intensely people want each unit.
+Stable matching~\cite{gale1962college} also has no prices and needs rankings that sublessors are unlikely to provide.
+The closest HCI deployment is Spliddit~\cite{goldman2015spliddit}, whose envy-free rent division~\cite{gal2016fairest} uses quasilinear valuations as ClearSublet does, but divides a fixed rent among roommates rather than clearing a market between strangers with reserve prices.
+Lee and Baykal~\cite{lee2017algorithmic} found algorithmically mediated division perceived as less fair than division by discussion, which motivates ClearSublet's price explanations and is why perceived fairness is measured rather than assumed.
 
 \begin{table*}[t]
   \caption{The closest existing apps and papers.}
@@ -149,15 +131,14 @@ ClearSublet has three goals:
   \item[G3] Ask no more of users than a form: one number per listing, on one page, in under five minutes.
 \end{description}
 The scope is a static batch, not a live marketplace.
-A sublessor lists a unit with dates, a posted rent, and a private rent floor.
-A batch of subletters each value every listing in a single form.
-An administrator then opens the results, which show both outcomes (Figure~\ref{fig:screens}). Participants take turns on one laptop, and each starts with a fresh anonymous ID and a blank form.
+Sublessors list units with dates, a posted rent, and a private rent floor; subletters each value every listing in one form; an administrator then opens the results, which show both outcomes (Figure~\ref{fig:screens}).
+Participants take turns on one laptop, each with a fresh anonymous ID and a blank form.
 
 \begin{figure*}[t]
   \centering
-  \fbox{\includegraphics[height=6.4cm]{screen_list.png}}\hfill
-  \fbox{\includegraphics[height=6.4cm]{screen_value.png}}\hfill
-  \fbox{\includegraphics[height=6.4cm]{screen_results.png}}
+  \fbox{\includegraphics[height=5.3cm]{screen_list.png}}\hfill
+  \fbox{\includegraphics[height=5.3cm]{screen_value.png}}\hfill
+  \fbox{\includegraphics[height=5.3cm]{screen_results.png}}
   \caption{The three screens, shown on a synthetic demo batch.
   Left: the sublessor's form, where the rent floor is marked private.
   Middle: the subletter's valuation form; a consent line sits at the top, and a listing whose dates do not fit (L1) is greyed out.
@@ -166,25 +147,18 @@ An administrator then opens the results, which show both outcomes (Figure~\ref{f
 \end{figure*}
 
 \subsection{Market model}
-Listings $j$ and subletters $i$ form a bipartite graph.
-An edge $(i,j)$ exists only if their date ranges overlap by at least 30 days.
-Each listing has a private floor $f_j$, which acts as a reserve price.
+Listings $j$ and subletters $i$ form a bipartite graph with an edge when their date ranges overlap by at least 30 days.
+Each listing has a private floor $f_j$ that acts as a reserve price.
 Subletters report integer monthly values $v_{ij}$ and have quasilinear utility $v_{ij}-p_j$.
-The auction runs on net values $w_{ij}=v_{ij}-f_j$ with prices $p'_j$ starting at 0; the reported price is $f_j+p'_j$.
-The smaller side is padded with zero-value dummy nodes so that a perfect matching exists~\cite{easley2010networks}.
-A subletter matched to a dummy, or to a unit worth less to them than its floor, is unassigned.
-A floor must lie between \$1 and the posted rent. A missing floor defaults to 75\% of the posted rent; this value is arbitrary and will be reconsidered once real listings come in, and E4 shows how the results depend on it.
-Floors stay private, with one inherent exception: a unit nobody competes for clears at its floor, so the app shows that rent only to the person who rents the unit.
+The auction runs on net values $w_{ij}=v_{ij}-f_j$ with prices $p'_j$ starting at 0, and the reported price is $f_j+p'_j$.
+Zero-value dummy nodes pad the smaller side so that a perfect matching exists~\cite{easley2010networks}; a subletter matched to a dummy, or to a unit worth no more than its floor, is unassigned.
+A floor must lie between \$1 and the posted rent. A missing floor defaults to 75\% of posted rent, an arbitrary value to be reconsidered once real listings come in; E4 shows how the results depend on it.
+Floors stay private, with one inherent exception: an uncontested unit clears at its floor, so the app shows that rent only to its renter.
 
 \subsection{Algorithm}
-Algorithm~\ref{alg:dgs} shows the auction.
-The inner loop is the crucial detail.
 The textbook rule allows raising prices on \emph{any} constricted set, which can overshoot the minimum prices.
-ClearSublet first finds an over-demanded set: the listings reachable by alternating paths from unmatched subletters.
-It then shrinks that set by dropping listings while the remainder still contains an over-demanded subset.
-Hall's theorem~\cite{hall1935representatives} makes each check a single matching: a set has an over-demanded subset exactly when the subletters who demand only inside it cannot all be matched.
-Prices rise by the number of \$1 steps until a constricted subletter first becomes indifferent to an outside listing.
-This skips rounds that would be identical (a test confirms unit steps give the same prices) and keeps the round log short enough to plot.
+Algorithm~\ref{alg:dgs} instead starts from the listings reachable by alternating paths from unmatched subletters and drops listings while the remainder still contains an over-demanded subset; by Hall's theorem~\cite{hall1935representatives}, each check is a single matching.
+Prices then rise by as many \$1 steps as it takes for a constricted subletter to become indifferent to an outside listing, which skips identical rounds (a test confirms unit steps give the same prices).
 
 \begin{algorithm}[t]
   \caption{DGS with minimal over-demanded sets}
@@ -203,45 +177,44 @@ This skips rounds that would be identical (a test confirms unit steps give the s
 \end{algorithm}
 
 \subsection{Design decisions}
-Table~\ref{tab:decisions} traces the main design decisions to the problem, to related work, or to pilot feedback.
-The full log is kept in the repository.
+Table~\ref{tab:decisions} traces the main decisions to the problem, to related work, or to feedback; the full log is in the repository.
 
 \begin{table*}[t]
   \caption{Design decisions and what each one traces to.}
   \label{tab:decisions}
   \small
-  \begin{tabularx}{\textwidth}{@{}P{4.2cm}LP{3.3cm}@{}}
+  \begin{tabularx}{\textwidth}{@{}P{5.0cm}LP{3.0cm}@{}}
     \toprule
     Decision & Why & Traces to \\
     \midrule
-    Allocate with priced matching (DGS) instead of building a better listing board &
-      The value is lost at allocation, not discovery; existing apps already handle discovery &
-      Problem; gap in existing apps~\cite{homey2026,subleasier2025} \\
+    Priced matching (DGS) instead of a better listing board &
+      Value is lost at allocation, not discovery, and existing apps already handle discovery &
+      Problem; existing apps~\cite{homey2026,subleasier2025} \\
     Raise prices only on a \emph{minimal} over-demanded set &
-      Guarantees minimum prices, which equal VCG prices, so honest reporting is optimal (G2) &
+      Guarantees minimum (= VCG) prices, so honest reporting is optimal (G2) &
       DGS~\cite{demange1986multi}; Leonard~\cite{leonard1983elicitation} \\
     Edge only when dates overlap by $\ge$30 days &
-      A sublet shorter than about a month is unlikely to be acceptable to either side; the threshold is a config value &
+      A shorter sublet is unlikely to suit either side; the threshold is a config value &
       Problem (date constraints) \\
-    Rent floors are private reserve prices &
-      Protects sublessors who would otherwise under-price out of urgency; an uncontested rent equals the floor, so only its renter sees it &
+    Private rent floors as reserve prices &
+      Protect sublessors from urgent under-pricing; an uncontested rent equals the floor, so only its renter sees it &
       Problem \\
-    One number per listing, ``not interested'' records \$0 &
-      Unit demand fits a summer sublet; a single form meets G3 &
+    One number per listing; ``not interested'' records \$0 &
+      Unit demand fits a summer sublet; one form meets G3 &
       Problem; course model~\cite{easley2010networks} \\
-    Explain each price in plain language (``3 people wanted this unit\ldots'') &
-      Algorithmic division can be perceived as less fair than discussion; explanations make outcomes legible &
+    A plain-language reason for each price &
+      Algorithmic division can feel less fair than discussion &
       Lee and Baykal~\cite{lee2017algorithmic} \\
-    FCFS baseline reported for the actual submission order and for 1,000 random orders &
+    FCFS in submission order and over 1,000 random orders &
       One order is an anecdote; the distribution shows whether the loss is systematic &
       RSD~\cite{abdulkadiroglu1998rsd} \\
-    Pseudonymous IDs, no names or emails; each participant sees only their own outcome; responses kept out of version control &
+    Pseudonymous IDs; each participant sees only their own outcome &
       Student participants; the code repository is public &
       Users \\
     In-person pilot on the author's laptop &
-      Supports think-aloud sessions; avoids losing data on a hosted app that resets &
+      Supports think-aloud sessions; no data loss on a hosted app that resets &
       Pilot protocol \\
-    \todo{add rows for changes made after pilot feedback} & & Pilot feedback \\
+    \todo{add rows for changes made after feedback} & & Feedback \\
     \bottomrule
   \end{tabularx}
 \end{table*}
@@ -251,33 +224,27 @@ The full log is kept in the repository.
 \label{sec:analysis}
 
 \subsection{Why a matching market rather than FCFS}
-The problem is exactly the Chapter~10 matching market~\cite{easley2010networks}.
-Subletters and listings are the two sides of a bipartite graph, and prices act as the signal that clears it.
-The alternative in use today is FCFS, and with random arrival FCFS is random serial dictatorship at fixed prices~\cite{abdulkadiroglu1998rsd}.
-FCFS fails exactly where the network has a \emph{constricted set}: a group of subletters whose preferred listings are too few for all of them.
-Under FCFS, whoever arrives first takes the contested unit.
-DGS instead raises the prices of those units until the constricted set dissolves, so they go to the subletters for whom they create the most value.
-Figure~\ref{fig:constricted} shows one such round on a synthetic batch.
-Removing the network structure, either the preferred-seller graph or the constricted sets, would leave no basis for setting prices.
+The problem is exactly the Chapter~10 matching market~\cite{easley2010networks}: subletters and listings are the two sides of a bipartite graph, and prices are the signal that clears it.
+The alternative in use today, FCFS with random arrival, is random serial dictatorship at fixed prices~\cite{abdulkadiroglu1998rsd}.
+It fails exactly where the network has a \emph{constricted set}, a group of subletters whose preferred listings are too few for all of them: whoever arrives first takes the contested unit.
+DGS instead raises those units' prices until the constricted set dissolves, so they go to the subletters for whom they create the most value (Figure~\ref{fig:constricted}).
+Without the preferred-seller graph and its constricted sets, there would be no basis for setting prices.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\columnwidth]{fig_constricted_set_synthetic.png}
+  \includegraphics[width=0.86\columnwidth]{fig_constricted_set_synthetic.png}
   \caption{Preferred-seller graph at round 3 of DGS on a synthetic batch.
   Subletters S2, S4, and S5 prefer only L1 and L3, so they form a constricted set; the blue maximum matching cannot house all three.
-  Earlier rounds already raised L1 and L3 above their floors. This round raises both by another \$37, until one of the three also wants a unit outside the set.
+  Earlier rounds already raised L1 and L3 above their floors; this round raises both by another \$37, until one of the three also wants a unit outside the set.
   The ``(no unit)'' node is a dummy listing that pads the smaller side.}
   \label{fig:constricted}
 \end{figure}
 
 \subsection{Correctness (E1)}
-The proposal's argument that subletters have no reason to misreport rests on DGS reaching the \emph{minimum} clearing prices.
-I checked this on 500 synthetic markets with 2--10 listings, 0.5--3 subletters per listing, overlap densities of 0.2--1.0, and floors of 75--100\% of posted rent.
-The reference values came from scipy's assignment solver: the optimal assignment, and VCG prices computed by solving it with and without each subletter.
-415 of the markets had at least one price above its floor.
-Table~\ref{tab:e1} shows that the minimal-set rule matched the optimum, the VCG prices, and envy-freeness on every instance.
-Raising prices on a coarser constricted set (every listing anyone wants) is also legal under the textbook rule, but it over-priced 17\% of markets by up to \$247.
-The minimality detail therefore matters in practice, not only in theory.
+The claim that subletters have no reason to misreport rests on DGS reaching the \emph{minimum} clearing prices.
+I checked this on 500 synthetic markets (2--10 listings, 0.5--3 subletters per listing, overlap densities of 0.2--1.0, floors at 75--100\% of posted rent; 415 had at least one price above its floor) against scipy's assignment solver: the optimal assignment, and VCG prices from solving it with and without each subletter.
+The minimal-set rule matched the optimum, the VCG prices, and envy-freeness on every instance (Table~\ref{tab:e1}).
+Raising prices on a coarser constricted set, every listing anyone wants, is also legal under the textbook rule but over-priced 17\% of markets by up to \$247, so minimality matters in practice.
 
 \begin{table}[t]
   \caption{E1: DGS against independent references on 500 synthetic markets.}
@@ -295,22 +262,19 @@ The minimality detail therefore matters in practice, not only in theory.
 
 \subsection{What drives the FCFS loss (E3, E4)}
 \textbf{Setup.}
-Pilot data is not yet available, so I generated synthetic batches that mirror the proposal's design: 8 listings and 1.5 subletters per listing (12 respondents).
-Posted rents are lognormal around \$800.
-A subletter's value is the posted rent times a personal budget factor and a per-listing taste factor, both lognormal.
-I swept one parameter at a time: the buyer-to-listing ratio and the date-overlap edge density.
-Each point averages 100 markets, and each market is compared against 1,000 random FCFS arrival orders.
-Surplus is measured net of floors, and the \emph{gap} is $(S_{\text{DGS}}-\bar S_{\text{FCFS}})/S_{\text{DGS}}$.
-The same random seeds are reused at every parameter value.
+Synthetic batches mirror the proposal: 8 listings and 1.5 subletters per listing.
+Posted rents are lognormal around \$800, and a subletter's value is the posted rent times lognormal personal-budget and per-listing-taste factors.
+I swept the buyer-to-listing ratio and the date-overlap density one at a time, with 100 markets per point, the same random seeds at every value, and 1,000 random FCFS arrival orders per market.
+Surplus is net of floors, and the \emph{gap} is $(S_{\text{DGS}}-\bar S_{\text{FCFS}})/S_{\text{DGS}}$.
 
 \begin{figure*}[t]
   \centering
-  \begin{subfigure}{0.48\textwidth}
+  \begin{subfigure}{0.42\textwidth}
     \includegraphics[width=\linewidth]{e3_buyer_ratio_synthetic.png}
     \caption{More subletters per listing (overlap density 0.6).}
     \label{fig:e3-ratio}
-  \end{subfigure}\hfill
-  \begin{subfigure}{0.48\textwidth}
+  \end{subfigure}\hspace{0.06\textwidth}
+  \begin{subfigure}{0.42\textwidth}
     \includegraphics[width=\linewidth]{e3_overlap_density_synthetic.png}
     \caption{Denser date overlap (1.5 subletters per listing).}
     \label{fig:e3-density}
@@ -322,36 +286,44 @@ The same random seeds are reused at every parameter value.
 
 \textbf{Results.}
 FCFS lost surplus at every point (Figure~\ref{fig:e3}).
-\begin{itemize}
-  \item \emph{Competition is the dominant driver.} The gap rose steadily from 8.9\% ($\pm$2.2) at 0.5 subletters per listing to 12.4\% at 1, 15.5\% at 1.5, and 26.4\% ($\pm$0.8) at 3.
-  \item \emph{Date overlap barely moves the gap.} Across overlap densities from 0.2 to 1.0, the gap stayed between 14.4\% and 17.0\%.
-  \item \emph{Envy grows too.} Mean FCFS envy, meaning subletters who would rather have someone else's unit at its price, rose from 0.6 to 15.9 people across the ratio sweep. DGS envy was always 0.
-\end{itemize}
+Competition is the dominant driver: the gap rose steadily from 8.9\% ($\pm$2.2) at 0.5 subletters per listing to 15.5\% at 1.5 and 26.4\% ($\pm$0.8) at 3, while mean FCFS envy rose from 0.6 to 15.9 people; DGS envy was always 0.
+Date overlap barely moves the gap, which stayed between 14.4\% and 17.0\% across densities from 0.2 to 1.0.
+
+% Figures stay in order, so this one cannot precede Figure 3 (top of the next page, with Table 4).
+% Allowing the bottom of a column keeps it on that page instead of past the references.
+\begin{figure}[!tb]
+  \centering
+  \includegraphics[width=0.92\columnwidth]{e2_synthetic_surplus.png}
+  \caption{E2 on one synthetic pilot-sized batch: total surplus under FCFS for 1,000 random arrival orders (bars), for the batch's own arrival order (dashed), and under ClearSublet (blue).}
+  \label{fig:e2}
+\end{figure}
 
 \textbf{What this reveals about the network.}
 The loss tracks how much of the graph sits inside constricted sets.
-Along the ratio sweep, the average number of listings whose DGS price rose above the floor grew from 1.0 to 8.0 of 8.
-At high competition nearly every listing is contested, and FCFS hands each contested unit to an arrival rather than to its highest-value subletter.
+Along the ratio sweep, the number of listings priced above their floor grew from 1.0 to 8.0 of 8, and FCFS hands each contested unit to an arrival rather than to its highest-value subletter.
 The density sweep shows two losses offsetting each other.
-Sparse overlap breaks the graph into small, weakly connected pieces where fewer listings are contested (3.7 of 8 at density 0.2, against 8.0 at 1.0), so FCFS has fewer chances to misallocate.
-But a subletter in a sparse graph has few compatible units, and FCFS rents only to those who value a unit above its posted rent, while DGS can settle anywhere above the floor.
-At density 0.2 FCFS housed 41\% of subletters against 53\% under DGS; at density 1.0 the two were within one point.
-The value of a pricing mechanism is therefore a property of the network's structure, namely its degree and constricted sets, and not only of how much people value units.
-It matters most where many subletters' dates converge on the same few units.
-E2 will measure the pilot batch's actual ratio and density, which places it on these curves.
+Sparse overlap splits the graph into small pieces with fewer contested listings (3.7 of 8 at density 0.2), so FCFS misallocates less; but it also leaves subletters few compatible units, and FCFS rents only to those valuing a unit above posted rent, while DGS can settle down to the floor (FCFS housed 41\% against 53\% at density 0.2).
+The value of pricing is thus a property of the network's degree and constricted sets, not only of how much people value units.
 
 \textbf{Sensitivity to floors (E4).}
-FCFS charges posted rent, while DGS can settle anywhere above the floor, which might seem to favor DGS.
-I varied the floor at 200 markets per point.
-With floors at 75 (the default), 80, 85, 90, and 100\% of posted rent, the gap was 15.9, 16.7, 17.7, 19.1, and 24.0\% (95\% CIs within $\pm$1.0).
-At 100\%, both mechanisms consider the same acceptable pairs and house the same share of subletters (60\%).
-FCFS still loses 24\%, so the advantage is not an artifact of letting DGS price below posted rent.
-Part of the rise at 100\% comes from total surplus shrinking, which makes the same misallocation a larger share.
+FCFS charges posted rent, while DGS can settle anywhere above the floor.
+With floors at 75 (the default), 80, 85, 90, and 100\% of posted rent, the gap was 15.9, 16.7, 17.7, 19.1, and 24.0\% (200 markets per point, 95\% CIs within $\pm$1.0).
+At 100\% both mechanisms accept the same pairs and house the same 60\% of subletters, yet FCFS still loses 24\%, so the advantage is not an artifact of pricing below posted rent.
 
-\textbf{Pilot results (E2).}
-\todo{once pilot data exists, run the E2 step of the analysis script, include the E2 surplus histogram (FCFS distribution with the DGS value marked), and report DGS surplus, the FCFS mean and 5th--95th percentiles, the gap for the actual submission order, envy, per-listing price lift, and median completion time.}
+\textbf{Simulated pilot (E2).}
+Without real responses yet, I ran the E2 pipeline on 200 synthetic batches of the planned pilot size (8 listings, 12 subletters, overlap density 0.6, on seeds unused by E3 and E4) and pushed one of them through the app's own storage exactly as the pilot will (Figure~\ref{fig:e2}).
+In that batch ClearSublet created \$4,475 per month against an FCFS mean of \$3,863 (5th--95th percentile \$3,274--\$4,320), a gap of 13.7\%.
+Its own arrival order was luckier than 89\% of random orders yet still fell 4.2\% short, and only 0.8\% of random orders reached the optimum.
+Across the 200 batches the gap averaged 15.6\% ($\pm$0.6), ranged from 5\% to 27\%, and met the 10\% target in 88\% of them; DGS envy was always 0 against 5.5 subletters under FCFS, and DGS housed 65\% of subletters against 60\%.
 
-% Placed here so the full-width table floats onto the page with Figure 3.
+\textbf{Who gains.}
+Most of the gain goes to sublessors.
+They received \$1,976 above their floors under DGS against \$1,497 under FCFS (+32\%, ahead in 82\% of batches), while subletters received \$1,642 against \$1,552 (+6\%, ahead in only 57\%).
+Of the 7.4 contested listings per batch, two thirds cleared above posted rent (mean lift +\$58), so the price-lift criterion in Table~\ref{tab:metrics} holds only in part.
+In the single batch, 5 of 12 subletters did better under ClearSublet and 5 under FCFS.
+Subletters' fairness ratings may therefore track their own outcome rather than the market's, which is why E2 records each respondent's gain next to their ratings; completion time and the ratings themselves need participants.
+
+% Placed here so the full-width table floats near the evaluation plan.
 \begin{table*}[t]
   \caption{Evaluation metrics, baselines, and success criteria.}
   \label{tab:metrics}
@@ -393,64 +365,40 @@ Part of the rise at 100\% comes from total surplus shrinking, which makes the sa
 \label{sec:users}
 
 \textbf{Population.}
-The target users are UIUC students who have sublet, or expect to, for a summer internship, a co-op, or study abroad.
-They are the people posting in campus GroupMe and Discord sublet channels today, so they know the FCFS process firsthand and can compare it with ClearSublet.
-I recruit through those same channels and through course peers.
+The target users are UIUC students who have sublet, or expect to, for an internship, a co-op, or study abroad.
+They post in campus GroupMe and Discord sublet channels today, so they know FCFS firsthand and can compare it with ClearSublet; I recruit through those channels and through course peers.
 
-\textbf{Two tiers.}
-\begin{itemize}
-  \item A \emph{pilot} of 5--8 think-aloud sessions tests usability. Each runs in person on my laptop, which also keeps the response database local.
-  \item A \emph{valuation survey} of 10--15 respondents values a batch of 5--10 real listings. That is enough to form a meaningful bipartite instance, because the evaluation targets allocation rather than search.
-\end{itemize}
-
-\textbf{Protocol.}
-Each pilot session takes about 15 minutes:
-\begin{enumerate}
-  \item The participant reads the consent line.
-  \item They value the batch while thinking aloud, and the app records completion time.
-  \item They see the Results page.
-  \item They answer three questions: what was confusing, whether the price explanations made sense, and whether they would trust ClearSublet over a GroupMe post.
-  \item They rate fairness and ease on 5-point scales, compared with their past GroupMe or Discord subletting.
-\end{enumerate}
+\textbf{Two tiers and protocol.}
+A \emph{pilot} of 5--8 in-person think-aloud sessions on my laptop tests usability.
+A \emph{valuation survey} of 10--15 respondents values a batch of 5--10 real listings, enough for a meaningful bipartite instance because the evaluation targets allocation rather than search.
+In each 15-minute session the participant values the batch while thinking aloud (the app records completion time), sees the Results page, answers three questions (what was confusing, whether the price explanations made sense, and whether they would trust ClearSublet over a GroupMe post), and rates fairness and ease against past GroupMe or Discord subletting.
 Each observation is logged with the design change it caused.
 
 \textbf{Feedback so far.}
-\todo{summarize the pilot round: number of participants, main themes, and quotes. Add a table of feedback and the resulting change, and add the matching rows to Table~\ref{tab:decisions}. Likely topics: how to anchor dollar values (blank field or posted-rent default), batch size, and whether prices above posted rent are understood.}
+\todo{summarize the feedback round: number of participants, main themes, and quotes; the change each one caused; and the matching rows in Table~\ref{tab:decisions}. Likely topics: how to anchor dollar values (blank field or posted-rent default), batch size, and whether prices above posted rent are understood.}
 
 %% ---------------------------------------------------------------------------
 \section{Evaluation Plan}
 \label{sec:evaluation}
 
-Table~\ref{tab:metrics} lists the metrics.
-Each has a named baseline and a threshold for success.
-Surplus, envy, match rate, and price lift come directly from the survey responses through the pipeline used for E3 and E4.
+Table~\ref{tab:metrics} lists the metrics, each with a named baseline and a threshold for success.
+Surplus, envy, match rate, and price lift come from the survey responses through the same pipeline as E3 and E4; on the simulated pilot (E2), the first three already meet their criteria and price lift meets it in part.
 Completion time is logged by the app, and the ratings are collected on the Results page.
 
 \textbf{Threats to validity.}
-\begin{itemize}
-  \item Valuations are hypothetical, so they may differ from what people would actually pay.
-  \item The sample is small and drawn by convenience. In lab sessions the ``actual submission order'' follows the session schedule, not a real race to reply, so the random-order FCFS distribution is the main baseline.
-  \item Ratings may track whether a participant personally did better under ClearSublet; E2 logs each respondent's own gain under both mechanisms to check this.
-  \item FCFS charges posted rent while DGS uses floors; E4 bounds this asymmetry.
-  \item Unit demand, monthly rent regardless of stay length, and the 30-day overlap threshold are modeling choices.
-  \item Truthfulness covers subletters only: a sublessor could raise a price by overstating the floor.
-  \item A batch makes everyone wait for the clearing, which trades speed for allocation quality in a market where offers expire quickly.
-  \item The synthetic value model is an assumption until E2 calibrates it against real responses.
-\end{itemize}
+Valuations are hypothetical, and the sample is small and drawn by convenience.
+In lab sessions the submission order follows the schedule rather than a race to reply, so the random-order FCFS distribution is the main baseline.
+Ratings may track personal gain, which E2 logs so it can be checked.
+Unit demand, monthly rent regardless of stay length, and the 30-day threshold are modeling choices.
+Truthfulness covers subletters only, since a sublessor could overstate the floor.
+Batching makes everyone wait for the clearing, in a market where offers expire quickly.
+Finally, the synthetic value model is an assumption until real responses calibrate it.
 
 %% ---------------------------------------------------------------------------
 \section{Conclusion and Next Steps}
 ClearSublet turns the GroupMe sublet post into a Chapter~10 matching market.
-The engine is verified to reach minimum clearing prices.
-The prototype runs end to end.
-Synthetic analysis indicates that FCFS loses a substantial share of surplus, mostly through competition concentrated in constricted sets.
-The next steps are:
-\begin{enumerate}
-  \item collect 5--10 real listings;
-  \item run the pilot and apply its feedback;
-  \item run the valuation survey;
-  \item report E2 on real responses and place the UIUC batch on the E3 curves.
-\end{enumerate}
+The engine reaches minimum clearing prices, the prototype runs end to end, and synthetic analysis shows FCFS losing about 16\% of surplus at the planned pilot size, mostly through competition in constricted sets, with most of the gain going to sublessors.
+Next, I will collect 5--10 real listings, run the pilot and apply its feedback, run the valuation survey, and place the real batch on the E3 curves.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}

@@ -1,0 +1,2 @@
+n_buyers,n_listings,edge_density,dgs_surplus,fcfs_mean,fcfs_median,fcfs_p5,fcfs_p95,gap_pct,dgs_envy,fcfs_envy_mean,dgs_match_rate,fcfs_match_rate_mean,dgs_rounds,constricted_set_appeared,contested_listings,fcfs_submission_order_surplus,fcfs_submission_order_envy,fcfs_submission_order_gap_pct
+12,8,0.5833333333333334,4475,3863.449,3997.0,3274.0,4320.0,13.665944134078211,0,5.277,0.6666666666666666,0.6565,40,True,8,4287,4,4.201117318435754

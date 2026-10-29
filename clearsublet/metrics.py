@@ -39,6 +39,16 @@ def envy_count(market: Market, assignment: dict[str, str | None], prices: dict[s
     return envious
 
 
+def surplus_split(market: Market, assignment: dict[str, str | None], prices: dict[str, int]) -> tuple[int, int]:
+    """(sublessors' rent above their floors, subletters' value above the rent they pay); sums to total_surplus."""
+    sublessors = subletters = 0
+    for b_id, l_id in assignment.items():
+        if l_id is not None:
+            sublessors += prices[l_id] - market.listing_by_id[l_id].floor
+            subletters += market.buyer_by_id[b_id].values.get(l_id, 0) - prices[l_id]
+    return sublessors, subletters
+
+
 def match_rate(market: Market, assignment: dict[str, str | None]) -> float:
     """Fraction of buyers who get a listing."""
     if not market.buyers:

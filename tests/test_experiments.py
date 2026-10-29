@@ -36,3 +36,12 @@ def test_e2_pilot_tables():
     # An uncontested price equals the floor, so its lift over posted rent must not be reported.
     assert listings.loc[~listings.contested, "price_lift_over_posted"].isna().all()
     assert list(out["gains"].respondent_id) == [b.id for b in m.buyers]
+
+
+def test_e2_synthetic_rows():
+    from analysis.experiments import e2_synthetic
+
+    df = e2_synthetic(reps=3, n_orders=20)
+    assert len(df) == 3 and (df.dgs_envy == 0).all()
+    assert (df.dgs_sublessor_surplus + df.dgs_subletter_surplus == df.dgs_surplus).all()
+    assert (df.contested_above_posted <= df.contested_listings).all()

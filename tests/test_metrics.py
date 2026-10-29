@@ -27,3 +27,14 @@ def test_envy_counts_strict_preference_only():
     # Posted rents: B1 in L2 gets 200, would get 100 from L1 -> no envy.
     # B2 in nothing gets 0, would get 200 from L1 and 50 from L2 -> envy.
     assert envy_count(m, {"B1": "L2", "B2": None}, {"L1": 800, "L2": 600}) == 1
+
+
+def test_surplus_split_adds_up(random_markets):
+    from clearsublet.dgs import run_dgs
+    from clearsublet.fcfs import run_fcfs
+    from clearsublet.metrics import surplus_split
+
+    for m in random_markets[:100]:
+        for assignment, prices in [(r.assignment, r.prices) for r in [run_dgs(m)]] + \
+                [(f.assignment, f.prices) for f in [run_fcfs(m, [b.id for b in m.buyers])]]:
+            assert sum(surplus_split(m, assignment, prices)) == total_surplus(m, assignment)

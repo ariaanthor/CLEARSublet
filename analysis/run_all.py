@@ -5,6 +5,8 @@ Every figure gets a CSV of the numbers it plots. Synthetic outputs say so in the
 """
 
 import argparse
+import tempfile
+from pathlib import Path
 
 import pandas as pd
 
@@ -52,11 +54,8 @@ def run_e4(quick: bool) -> None:
                    "fcfs_match_rate_mean_mean"]].round(3).to_string(index=False))
 
 
-def run_e2(quick: bool) -> None:
-    """Pilot results from the app's database. Skipped until listings and responses exist."""
-    if not config.DB_PATH.exists():
-        print("skipped: no pilot database yet (data/responses/clearsublet.db)")
-        return
+def _e2_from_db(prefix: str, title: str, quick: bool) -> None:
+    """E2 on whatever batch is in the app's database (config.DB_PATH); writes results/<prefix>_*."""
     from app import storage  # imported here so the other steps never create the database
 
     listings, buyers = storage.get_listings(), storage.get_buyers()
@@ -70,13 +69,53 @@ def run_e2(quick: bool) -> None:
     responses = meta.merge(out.pop("gains"), on="respondent_id")
     out["responses"] = responses.drop(columns="respondent_id")  # no ids in results/
     for name, df in out.items():
-        df.to_csv(OUT / f"e2_pilot_{name}.csv", index=False)
+        df.to_csv(OUT / f"{prefix}_{name}.csv", index=False)
     s = out["summary"].iloc[0]
-    plots.surplus_histogram(out["orders"]["fcfs_surplus"], s["dgs_surplus"], OUT / "e2_pilot_surplus.png",
-                            f"Pilot batch: {len(buyers)} respondents, {len(listings)} listings")
+    plots.surplus_histogram(out["orders"]["fcfs_surplus"], s["dgs_surplus"], OUT / f"{prefix}_surplus.png",
+                            f"{title}: {len(buyers)} respondents, {len(listings)} listings",
+                            submission_surplus=s["fcfs_submission_order_surplus"])
+    times = meta.seconds_to_complete.dropna()
     print(f"DGS ${s.dgs_surplus:.0f}, FCFS mean ${s.fcfs_mean:.0f} (gap {s.gap_pct:.1f}%), "
-          f"submission order ${s.fcfs_submission_order_surplus:.0f}; "
-          f"median completion {meta.seconds_to_complete.median() / 60:.1f} min")
+          f"submission order ${s.fcfs_submission_order_surplus:.0f}"
+          + (f"; median completion {times.median() / 60:.1f} min" if len(times) else ""))
+
+
+def run_e2(quick: bool) -> None:
+    """Pilot results from the app's database. Skipped until listings and responses exist."""
+    if not config.DB_PATH.exists():
+        print("skipped: no pilot database yet (data/responses/clearsublet.db)")
+        return
+    _e2_from_db("e2_pilot", "Pilot batch", quick)
+
+
+def run_e2_synthetic(quick: bool) -> None:
+    """E2 on pilot-sized synthetic batches, until real listings and responses exist."""
+    raw = E.e2_synthetic(reps=20 if quick else 200, n_orders=100 if quick else config.FCFS_ORDERS)
+    raw.to_csv(OUT / "e2_synthetic_batches.csv", index=False)
+    cols = ["gap_pct", "dgs_envy", "fcfs_envy_mean", "dgs_match_rate", "fcfs_match_rate_mean",
+            "contested_listings", "contested_above_posted", "contested_lift_mean",
+            "dgs_sublessor_surplus", "fcfs_sublessor_surplus_mean",
+            "dgs_subletter_surplus", "fcfs_subletter_surplus_mean", "dgs_surplus", "fcfs_mean"]
+    summary = E.summarize(raw.assign(batch="all"), "batch", cols)
+    summary.to_csv(OUT / "e2_synthetic_summary_over_batches.csv", index=False)
+    print(summary.T.round(2).to_string(header=False))
+
+    # The first of those batches, end to end through the app's storage exactly as the pilot will run,
+    # in a throwaway database. Arrival order is the generator's order, which is independent of values.
+    listings, buyers = generate(E.N_LISTINGS, E.BASE_RATIO, E.BASE_DENSITY, seed=E.E2_SEED)
+    from app import storage
+
+    real_db = config.DB_PATH
+    with tempfile.TemporaryDirectory() as tmp:
+        config.DB_PATH = Path(tmp) / "synthetic.db"
+        try:
+            for l in listings:
+                storage.save_listing(l)
+            for b in buyers:
+                storage.save_response(b, None)
+            _e2_from_db("e2_synthetic", "Synthetic pilot-sized batch", quick)
+        finally:
+            config.DB_PATH = real_db
 
 
 def _figure_round(market: Market, min_buyers: int = 3, min_listings: int = 2):
@@ -104,7 +143,7 @@ def run_network_figures() -> None:
               f"raise {log.neighborhood} by {log.step}")
 
 
-STEPS = {"e1": run_e1, "e2": run_e2, "e3": run_e3, "e4": run_e4, "figures": lambda quick: run_network_figures()}
+STEPS = {"e1": run_e1, "e2": run_e2, "e2s": run_e2_synthetic, "e3": run_e3, "e4": run_e4, "figures": lambda quick: run_network_figures()}
 
 
 def main() -> None:

@@ -20,6 +20,13 @@ if st.button("Load data/listings.csv into the batch"):
     except ValueError as e:
         st.error(f"listings.csv has problems, nothing imported: {e}")
 listings = storage.get_listings()
+empty = not listings and not storage.get_buyers()
+if st.button("Load a synthetic demo batch", disabled=not empty,
+             help="8 synthetic listings and 12 synthetic subletters (S1–S12), for feedback sessions "
+                  "before real listings exist. Only available on an empty batch, so it never mixes with real data."):
+    n_listings, n_responses = storage.load_demo_batch()
+    st.success(f"Loaded {n_listings} synthetic listings and {n_responses} synthetic responses.")
+    st.rerun()
 if listings:
     st.dataframe([{"id": l.id, "unit": l.name, "from": l.start, "until": l.end,
                    "posted rent": l.posted_rent, "floor (private)": l.floor} for l in listings], hide_index=True)

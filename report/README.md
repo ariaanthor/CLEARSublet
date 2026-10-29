@@ -30,10 +30,11 @@ This writes `main.pdf` next to `main.tex`; the PDF is git-ignored. Tectonic runs
 
 ## Before submitting
 
-- Search for `\todo{`. Each one marks content that waits on the pilot, on screenshots, or on a source you need to supply. The macro prints in red.
+- Search for `\todo{`. The two left wait on feedback sessions (the feedback summary and the matching rows in Table 2). The macro prints in red.
 - Check every entry in `references.bib` against its source.
-- Check the page count. The draft is roughly 3,600 words with four tables and three figures, so it will likely run past 5 pages. Easy cuts:
+- Check the page count. The body ends on page 5 and the references fill page 6; page 5 has a little room left for the feedback paragraph. If feedback pushes the body past page 5, the next cuts are:
   - shrink Table 1 (related work) to three rows;
   - move Table 2 (design decisions) into prose;
   - report E4 in one sentence.
+- Figure 4 uses `[!tb]` placement on purpose: LaTeX keeps figures in order, so it cannot float above Figure 3, and with `[t]` alone it lands after the references.
 - After rerunning `python -m analysis.run_all`, re-upload the changed PNGs and update any numbers quoted in the text.

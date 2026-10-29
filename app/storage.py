@@ -140,6 +140,19 @@ def set_results_open(is_open: bool) -> None:
         conn.execute("INSERT OR REPLACE INTO settings VALUES ('results_open', ?)", ("1" if is_open else "0",))
 
 
+def load_demo_batch(seed: int = config.SEED) -> tuple[int, int]:
+    """Fill the batch with a synthetic one (8 listings, 12 synthetic subletters with ids S1..S12),
+    so feedback sessions can run before real listings exist. Returns (listings, responses) added."""
+    from data.synthetic import generate
+
+    listings, buyers = generate(8, 1.5, 0.6, seed=seed)
+    for l in listings:
+        save_listing(l)
+    for b in buyers:
+        save_response(b, None)
+    return len(listings), len(buyers)
+
+
 def archive_batch() -> str | None:
     """Rename the batch database so the app starts empty. Returns the archive's file name, or None."""
     if not config.DB_PATH.exists():

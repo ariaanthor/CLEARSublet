@@ -64,15 +64,19 @@ def gap_sweep(summary: pd.DataFrame, x: str, out: Path, title: str, xlabel: str)
     plt.close(fig)
 
 
-def surplus_histogram(fcfs_surplus: pd.Series, dgs_surplus: float, out: Path, title: str) -> None:
-    """FCFS surplus distribution with the DGS value marked (E2)."""
+def surplus_histogram(fcfs_surplus: pd.Series, dgs_surplus: float, out: Path, title: str,
+                      submission_surplus: float | None = None) -> None:
+    """FCFS surplus distribution with the DGS value (and optionally the submission-order FCFS value) marked (E2)."""
     fig, ax = plt.subplots(figsize=(3.4, 2.3))
     _style_axes(ax)
     ax.hist(fcfs_surplus, bins=30, color=ORANGE, edgecolor=SURFACE, linewidth=0.5, label="FCFS (random orders)")
+    if submission_surplus is not None:
+        ax.axvline(submission_surplus, color=INK_2, linewidth=1.2, linestyle="--", label="FCFS (arrival order)")
     ax.axvline(dgs_surplus, color=BLUE, linewidth=2, label="ClearSublet (DGS)")
     ax.set_xlabel("Total surplus net of floors ($/month)")
     ax.set_ylabel("Arrival orders")
-    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2)
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=3 if submission_surplus else 2,
+              handlelength=1.6, columnspacing=1.0)
     ax.set_title(title, loc="left")
     fig.savefig(out)
     plt.close(fig)
