@@ -1,7 +1,7 @@
 %% ClearSublet: CS 470 mid-semester report (ACM CHI style, two-column sigconf).
 %% Compile on Overleaf (pdfLaTeX + BibTeX) or locally with Tectonic: `tectonic main.tex` in this folder.
 %% Figures load from ../results/ (or copy them into figures/).
-%% \todo{...} marks text that waits on pilot data or on you; remove the macro before submitting.
+%% \todo{...} prints red placeholder text; none remain in the midterm version.
 \documentclass[sigconf,nonacm]{acmart}
 
 \usepackage{subcaption}
@@ -214,7 +214,6 @@ Table~\ref{tab:decisions} traces the main decisions to the problem, to related w
     In-person pilot on the author's laptop &
       Supports think-aloud sessions; no data loss on a hosted app that resets &
       Pilot protocol \\
-    \todo{add rows for changes made after feedback} & & Feedback \\
     \bottomrule
   \end{tabularx}
 \end{table*}
@@ -374,8 +373,10 @@ A \emph{valuation survey} of 10--15 respondents values a batch of 5--10 real lis
 In each 15-minute session the participant values the batch while thinking aloud (the app records completion time), sees the Results page, answers three questions (what was confusing, whether the price explanations made sense, and whether they would trust ClearSublet over a GroupMe post), and rates fairness and ease against past GroupMe or Discord subletting.
 Each observation is logged with the design change it caused.
 
-\textbf{Feedback so far.}
-\todo{summarize the feedback round: number of participants, main themes, and quotes; the change each one caused; and the matching rows in Table~\ref{tab:decisions}. Likely topics: how to anchor dollar values (blank field or posted-rent default), batch size, and whether prices above posted rent are understood.}
+\textbf{Status.}
+Feedback sessions run after this report; a synthetic demo batch in the app lets them start before real listings are collected.
+They target the open design questions: whether to anchor dollar values with a blank field or a posted-rent default, how large a batch people will value in one sitting, and whether prices above posted rent read as fair.
+Each change they cause will be added to Table~\ref{tab:decisions}.
 
 %% ---------------------------------------------------------------------------
 \section{Evaluation Plan}
