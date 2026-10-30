@@ -75,6 +75,19 @@ def test_next_participant_gets_a_fresh_id_and_blank_form():
     assert [(b.id, b.values) for b in storage.get_buyers()] == [(first, {"L1": 900}), (second, {"L1": 1200})]
 
 
+def test_results_page_summarizes_the_viewers_own_outcome():
+    from streamlit.testing.v1 import AppTest
+
+    storage.load_demo_batch()
+    storage.set_results_open(True)
+    at = AppTest.from_file(str(APP / "views" / "results.py"))
+    at.session_state.respondent_id = "S1"
+    at.run()
+    assert not at.exception
+    assert any("With ClearSublet you" in m.value for m in [*at.success, *at.info])
+    assert "Each person" not in [s.value for s in at.subheader]  # other people's rows stay hidden
+
+
 def test_demo_batch_loads_synthetic_listings_and_responses():
     assert storage.load_demo_batch() == (8, 12)
     assert len(storage.get_listings()) == 8

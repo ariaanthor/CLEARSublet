@@ -3,10 +3,14 @@
 import streamlit as st
 
 import storage
+import ui
 from clearsublet import config
 from clearsublet.market import Listing, default_floor, listing_problems
 
-st.title("List a unit")
+ui.step_header(1, "List a unit", "Subletting your place? Add it to this batch in under a minute.")
+st.info("**Posted rent** is what subletters see. **Lowest rent you'd accept** stays private: "
+        "ClearSublet never rents your place below it, and if several people want your place, "
+        "its rent rises, possibly above the posted rent.", icon=":material/lock:")
 
 with st.form("list_unit"):
     name = st.text_input("Unit", placeholder="2BR near Green St, private bath")
@@ -20,7 +24,7 @@ with st.form("list_unit"):
         help=f"Leave blank to use {int(config.FLOOR_FRACTION * 100)}% of posted rent. "
              "It can't be higher than the posted rent.",
     )
-    submitted = st.form_submit_button("Add to batch")
+    submitted = st.form_submit_button("Add to batch", type="primary")
 
 if submitted:
     listing = Listing(
@@ -32,13 +36,13 @@ if submitted:
         st.error("Can't add this unit: " + "; ".join(problems) + ".")
     else:
         storage.save_listing(listing)
-        st.success(f"Added {listing.id} to the current batch.")
+        st.success(f"Added {listing.id} to the current batch. Next, subletters value the batch.")
 
 st.divider()
 st.subheader("Current batch")
 listings = storage.get_listings()
 if listings:
-    st.table([{"id": l.id, "unit": l.name, "from": l.start, "until": l.end, "posted rent": l.posted_rent}
+    st.table([{"id": l.id, "unit": l.name, "from": l.start, "until": l.end, "posted rent": f"${l.posted_rent:,}"}
               for l in listings])
 else:
     st.caption("No listings yet.")

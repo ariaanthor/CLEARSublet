@@ -47,7 +47,7 @@ Don't define a float straight after a `\section` heading: that pushes the headin
 ## Before submitting
 
 - Search for `\todo{`; none remain in the midterm version.
-- After the feedback sessions, replace the "Changes so far" paragraph in Section 5 with what participants said and what changed, and add a row to Table 2 for each change.
+- After each feedback round, add it to Section 5 ("Feedback round N" and "What it changed") and add a row to Table 2 for each change. Round 1 is in.
 - Check every entry in `references.bib` against its source. The 2025 years for Subleasier and SubleaseIV come from the proposal; neither page shows a date. Subleasier's competition page now redirects to the AI Studio home page, so that entry has no URL.
 - If feedback pushes the body past page 5, the next cuts are:
   - shrink Table 1 to three rows;

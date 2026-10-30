@@ -156,3 +156,13 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
 - **Why:** The midterm report needs E2 numbers before real listings are collected. Every synthetic output says so in its file name, plot title, and the report text. The demo batch is only offered on an empty batch so synthetic and real responses never mix.
 - **Finding that feeds back into the design:** most of the efficiency gain goes to sublessors (+32% above floors) rather than subletters (+6%), and individual subletters split roughly evenly between doing better under DGS or FCFS. This motivates logging each respondent's own gain next to their ratings (D-16) and is a question for the pilot.
 - **Traces to:** D-13 (synthetic generator), D-16 (E2 pipeline).
+
+### D-20 Interface redesign for first-time users, with a color theme — *decided 2026-10-29*
+- **What:**
+  - Every participant page shows the three steps (List → Value → Results) with the current one highlighted, and the sidebar explains the whole flow in three lines (`app/ui.py`).
+  - List page: a note explains what posted rent and the private lowest rent each do.
+  - Value page: a tip on how to pick a number and why honest reporting is safe (you never pay more than you enter; your rent depends on others' answers, not yours), a "Dates fit" / "Dates don't fit" badge per place, a count of places left, and the field renamed "Most you'd pay ($/month)". It still starts blank (D-07 open).
+  - Results page: one sentence on the participant's own place and rent under each mechanism before any table; ClearSublet and first come, first served side by side in their own colors; the arrival-order control moved into an expander; other people's rows shown only to the admin.
+  - A color theme in `.streamlit/config.toml`: blue for ClearSublet, orange for first come, first served, as in the report figures.
+- **Why:** Feedback round 1 (FEEDBACK.md) rated usability 3.5 of 5, below the process (4 of 5) and below the median-4 ease target. The redesign aims at someone who has never seen the app.
+- **Traces to:** *Pilot feedback* (round 1); G2 and G3; D-15 (Results page).

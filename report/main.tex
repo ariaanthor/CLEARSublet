@@ -32,8 +32,8 @@
 Students who sublet over the summer post one message across GroupMe and Discord and give the unit to whoever replies first, regardless of who values it most.
 ClearSublet replaces this first-come-first-served (FCFS) process with the bipartite matching market of Easley and Kleinberg~\cite{easley2010networks}: listings and subletters are linked when their dates overlap, and the Demange--Gale--Sotomayor (DGS) ascending auction~\cite{demange1986multi} computes market-clearing prices and an assignment.
 So far I have built and verified the market engine, a three-page prototype, and an analysis pipeline; the auction lands exactly on the minimum clearing prices (equal to VCG prices) on all 500 test instances.
-On synthetic batches, FCFS loses 9--26\% of achievable surplus, driven mainly by how many subletters compete for each listing; at the planned pilot size it loses 16\% on average, and most of ClearSublet's gain goes to sublessors.
-Sessions with UIUC students are next.
+On synthetic batches, FCFS loses 9--26\% of achievable surplus, driven mainly by how many subletters compete for each listing; at the planned survey size it loses 16\% on average, and most of ClearSublet's gain goes to sublessors.
+A first feedback round with three students rated the process 4 out of 5 and its usability 3.5, which led me to redesign the interface for first-time users.
 \end{abstract}
 
 \keywords{matching markets, ascending auctions, housing allocation, market design}
@@ -60,8 +60,7 @@ Each campus batch is thin, with only tens of participants, and offers expire qui
 And students are unlikely to learn to bid, so the mechanism has to be as simple as filling in a form.
 
 \textbf{Progress.}
-Built so far: a market engine whose prices match independently computed VCG prices on 500 of 500 instances; a working three-page app with anonymous storage and plain-language price explanations (Section~\ref{sec:design}); synthetic experiments on what drives the FCFS loss (Section~\ref{sec:analysis}); and a study protocol and logging pipeline, run end to end on simulated pilot-sized batches (Section~\ref{sec:users}).
-Sessions with students have not run yet.
+Built so far: a market engine whose prices match independently computed VCG prices on 500 of 500 instances; a working three-page app with anonymous storage and plain-language price explanations (Section~\ref{sec:design}); synthetic experiments on what drives the FCFS loss (Section~\ref{sec:analysis}); a study protocol and logging pipeline, run end to end on simulated survey-sized batches; and a first feedback round with three students, whose usability ratings led to a redesigned interface (Section~\ref{sec:users}).
 
 %% ---------------------------------------------------------------------------
 \section{Related Work}
@@ -101,7 +100,7 @@ Table~\ref{tab:related} summarizes the closest apps and papers.
       The model of ClearSublet's FCFS baseline \\
     Spliddit / fair rent division~\cite{goldman2015spliddit,gal2016fairest} &
       Envy-free rent division, deployed as a public web app &
-      People do use mechanism-backed housing tools &
+      People use such housing tools &
       A fixed group splits a known rent; no reserve prices &
       Two-sided market of strangers with private floors \\
     \bottomrule
@@ -113,11 +112,11 @@ Table~\ref{tab:related} summarizes the closest apps and papers.
   \fbox{\includegraphics[height=6.0cm]{screen_list.png}}\hfill
   \fbox{\includegraphics[height=6.0cm]{screen_value.png}}\hfill
   \fbox{\includegraphics[height=6.0cm]{screen_results.png}}
-  \caption{The three screens, on a synthetic demo batch.
-  Left: listing a unit, with the floor marked private.
-  Middle: valuing the batch, with the consent line at the top; L1's dates do not fit, so it is greyed out.
-  Right: the results seen by the participant who rented L3; L1's rent was never bid up, so it shows as private.}
-  \Description{Three app screenshots side by side. A listing form with fields for the unit, dates, posted rent, and a private lowest acceptable rent. A valuation form with one card per listing, the first greyed out because its dates do not fit. A results page with totals for ClearSublet and first come first served, the viewer's own outcome, and a table of listings with a reason for each price.}
+  \caption{The three screens after the round-1 redesign, on a synthetic demo batch, each with a step tracker.
+  Left: listing a unit, with a note on the private floor.
+  Middle: valuing the batch, with a tip on picking a number and a fit badge per place (L1 does not fit).
+  Right: results for the renter of L3: a summary line, ClearSublet (blue) beside FCFS (orange), and a reason for every price.}
+  \Description{Three app screenshots side by side. Each starts with a page title and a row of three step badges with the current step in blue. A listing form with a blue information note about the private lowest acceptable rent. A valuation form with a blue tip box and one card per listing, each with a green "Dates fit" or grey "Dates don't fit" badge. A results page with a green summary sentence, a blue ClearSublet card and an orange first-come-first-served card with totals, and a table of listings with a reason for each price.}
   \label{fig:screens}
 \end{figure*}
 
@@ -148,9 +147,9 @@ ClearSublet has three goals: (G1) maximize the total value created, net of each 
 The scope is a static batch, not a live marketplace, and three screens cover the whole flow (Figure~\ref{fig:screens}).
 A sublessor lists a unit with dates, a posted rent, and a floor, the lowest rent they would accept, which subletters never see (left).
 Each subletter gives their dates and, for every listing whose dates fit, the most they would pay per month or ``not interested'' (middle).
-Once the batch is in, an administrator opens the results: both mechanisms' totals side by side, the viewer's own unit, rent, and gain under each, and a one-line reason for every price (right).
+Once the batch is in, an administrator opens the results: one sentence on the viewer's own place and rent under each mechanism, both mechanisms' totals side by side, and a one-line reason for every price (right).
 Participants take turns on one laptop, each with a fresh anonymous ID.
-The prototype is a Streamlit app over SQLite with a Python engine and 42 automated tests.
+The prototype is a Streamlit app over SQLite with a Python engine and 43 automated tests.
 
 \subsection{Market model}
 Listings $j$ and subletters $i$ form a bipartite graph with an edge when their dates overlap by at least 30 days.
@@ -202,6 +201,12 @@ Floors stay private, with one inherent exception: an uncontested unit clears at 
     Log each person's gain next to their ratings &
       Simulated pilot: 5 of 12 subletters did better, 5 did worse &
       E2 (simulated) \\
+    Step tracker, flow summary, tips, and fit badges &
+      Usability rated 3.5 of 5; aimed at first-time users &
+      Feedback round 1 \\
+    Results lead with your outcome; a color each &
+      Same: make the comparison readable at a glance &
+      Feedback round 1 \\
     \bottomrule
   \end{tabularx}
 \end{table*}
@@ -304,14 +309,14 @@ Raising floors from 75\% (the default) to 100\% of posted rent raised the gap fr
 At 100\%, DGS's reserve equals the posted rent FCFS charges and both house 60\% of subletters, yet FCFS still loses 24\%, so the advantage is not an artifact of pricing below posted rent.
 
 \textbf{Simulated pilot (E2).}
-Without real responses yet, I ran the E2 pipeline on 200 synthetic batches of the planned pilot size (8 listings, 12 subletters, density 0.6, seeds unused by E3 and E4) and pushed one through the app's own storage exactly as the pilot will (Figure~\ref{fig:e2}).
-In that batch ClearSublet created \$4,475 a month against an FCFS mean of \$3,863 (5th--95th percentile \$3,274--\$4,320), a gap of 13.7\%; its own arrival order beat 89\% of random orders yet still fell 4.2\% short, and only 0.8\% of orders reached the optimum.
+I ran the E2 pipeline on 200 synthetic batches of the planned survey size (8 listings, 12 subletters, density 0.6, seeds unused by E3 and E4) and pushed one through the app's own storage (Figure~\ref{fig:e2}).
+There ClearSublet created \$4,475 a month against an FCFS mean of \$3,863 (5th--95th percentile \$3,274--\$4,320), a 13.7\% gap; the batch's own arrival order beat 89\% of random orders yet fell 4.2\% short.
 Across the 200 batches the gap averaged 15.6\% ($\pm$0.6), ranged from 5\% to 27\%, and met the 10\% target in 88\% of them; DGS envy was always 0 against 5.5 subletters under FCFS, and DGS housed 65\% of subletters against 60\%.
 
 \begin{figure}[tb]
   \centering
-  \includegraphics[width=0.8\columnwidth]{e2_synthetic_surplus.png}
-  \caption{E2 on one synthetic pilot-sized batch: total surplus under FCFS for 1,000 random arrival orders (bars), for the batch's own arrival order (dashed), and under ClearSublet (blue).}
+  \includegraphics[width=0.7\columnwidth]{e2_synthetic_surplus.png}
+  \caption{E2 on one synthetic batch: total surplus under FCFS for 1,000 random orders (bars) and the batch's own order (dashed), and under ClearSublet (blue).}
   \Description{A histogram of first-come-first-served total surplus over 1,000 random arrival orders, ranging from about 3,150 to 4,475 dollars a month, with a dashed line at 4,287 dollars for the batch's own arrival order and a blue line at 4,475 dollars for ClearSublet.}
   \label{fig:e2}
 \end{figure}
@@ -356,7 +361,7 @@ Across the 200 batches the gap averaged 15.6\% ($\pm$0.6), ranged from 5\% to 27
 \textbf{Who gains.}
 Of the \$569 a month ClearSublet adds to an average batch, 84\% goes to sublessors: they received \$1,976 above their floors against \$1,497 under FCFS (+32\%, ahead in 82\% of batches), while subletters received \$1,642 against \$1,552 (+6\%, ahead in only 56.5\%).
 Two thirds of the 7.4 contested listings per batch cleared above posted rent (mean lift +\$58), so the price-lift criterion in Table~\ref{tab:metrics} holds only in part.
-In the single batch, 5 of 12 subletters did better under ClearSublet than under FCFS in its arrival order and 5 did worse, so ratings may track personal outcome rather than the market's; E2 therefore logs each respondent's gain next to their ratings.
+In the single batch, 5 of 12 subletters did better under ClearSublet than under FCFS in its arrival order and 5 did worse, so ratings may track personal outcome; E2 logs each respondent's gain next to their ratings.
 
 %% ---------------------------------------------------------------------------
 \section{Users and Feedback}
@@ -365,41 +370,46 @@ In the single batch, 5 of 12 subletters did better under ClearSublet than under 
 \textbf{Population.}
 The target users are UIUC students who have sublet, or expect to, for an internship, a co-op, or study abroad.
 They post in campus GroupMe and Discord sublet channels today, so they know FCFS firsthand and can judge ClearSublet against it; I recruit through those channels and course peers, and ask each participant whether they have sublet or plan to.
-Participation is anonymous: a consent line opens the valuation form, and the app stores no names or emails, only a random ID, dates, values, timestamps, and ratings.
+Participation is anonymous: a consent line opens the form, and no names or emails are stored.
 
 \textbf{Two tiers, sized to their purpose.}
-A \emph{pilot} of 5--8 in-person think-aloud sessions on my laptop tests usability; Nielsen and Landauer's model predicts that about five users uncover most usability problems~\cite{nielsen1993mathematical}.
+A \emph{pilot} of 5--8 in-person sessions on my laptop, run in rounds, tests usability; Nielsen and Landauer's model predicts that about five users uncover most usability problems~\cite{nielsen1993mathematical}.
 A \emph{valuation survey} of 10--15 respondents values one batch of 5--10 real listings, which suffices because the evaluation targets allocation rather than search: at 12 respondents for 8 listings, E3 predicts a 15.5\% gap, and 88\% of simulated batches of that size met the 10\% target.
 In each 15-minute session the participant values the batch while thinking aloud (the app times it), sees the Results page, answers three questions (what was confusing, whether the price explanations made sense, whether they would trust ClearSublet over a GroupMe post), and rates fairness and ease against past subletting; each observation is logged with the design change it causes.
 
-\textbf{Changes so far.}
-No participant sessions have run yet, but preparing them has already changed the design twice (the last two rows of Table~\ref{tab:decisions}).
-Testing the shared-laptop protocol showed that the next participant would inherit the previous one's ID and overwrite their response, so each participant now gets a fresh ID and a blank form, and a second submission under one ID is refused.
-The simulated pilot showed as many subletters doing worse under ClearSublet as better, so each respondent's own gain is now logged next to their ratings.
-The sessions target three open questions: whether a posted-rent default should anchor dollar values, how many listings people will value in one sitting, and whether prices above posted rent read as fair.
-A synthetic demo batch lets them start before real listings arrive, and each change they cause will be added to Table~\ref{tab:decisions}.
+\textbf{Feedback round 1.}
+Three UIUC students who live in apartments (my roommate and two teammates from another course project) used the app on ten small scenarios I prepared, each with three subletters and three listings.
+On average they rated the process 4 out of 5 and its usability 3.5.
+In 7 of the 10 scenarios the outcome was a perfect matching that housed all three subletters; in the other three, at least one was left without a place.
+The participants match the population in age and housing, though not necessarily in subletting experience, and 3-by-3 scenarios are far smaller than a real batch.
+
+\textbf{What it changed.}
+Usability, the lower score and below the median-4 target for ease in Table~\ref{tab:metrics}, led me to redesign the app for someone who has never seen it (Figure~\ref{fig:screens}; Table~\ref{tab:decisions}).
+Every page now shows the three steps with the current one highlighted, and the sidebar explains the flow in three lines.
+The valuation page says how to pick a number and why honesty is safe (G2), badges each place by whether its dates fit, and counts the places left.
+The Results page opens with one sentence on the participant's own place and rent under each mechanism and colors ClearSublet blue and FCFS orange, as in this report's figures.
+Round 2 tests the redesign on 2--5 more students, along with whether a posted-rent default should anchor values and whether prices above posted rent read as fair.
 
 %% ---------------------------------------------------------------------------
 \section{Evaluation Plan}
 \label{sec:evaluation}
 
 Table~\ref{tab:metrics} lists the metrics, each with a named baseline and a threshold for success.
-Surplus, envy, match rate, and price lift come from the survey responses through the same E2 pipeline as the simulated pilot, where the first three already meet their criteria and price lift meets it only in part.
-For the real batch I will also report where ClearSublet's surplus falls in the FCFS distribution and place the batch on the E3 curves at its observed ratio and density.
-The app logs completion time, and the ratings, collected on the Results page, are checked against each respondent's own gain.
+Surplus, envy, match rate, and price lift come from the survey through the E2 pipeline, where on simulated data the first three already meet their criteria and price lift meets it in part; the real batch will also be placed on the E3 curves at its observed ratio and density.
+The app logs completion time and collects ratings, which are checked against each respondent's own gain; round 1's usability score (3.5) is the baseline the redesign must beat.
 
 \textbf{Threats to validity.}
 Valuations are hypothetical, and the sample is small and drawn by convenience.
 In lab sessions submission order follows the schedule, not a race to reply, so the random-order FCFS distribution is the main baseline.
 Unit demand, monthly rent regardless of stay length, and the 30-day threshold are modeling choices, and truthfulness covers subletters only, since a sublessor could overstate the floor.
-Batching makes everyone wait for the clearing, in a market where offers expire quickly.
-Finally, the synthetic value model is an assumption until real responses calibrate it.
+Batching makes everyone wait in a market where offers expire quickly, and the synthetic value model is an assumption until real responses calibrate it.
 
 %% ---------------------------------------------------------------------------
 \section{Conclusion and Next Steps}
 ClearSublet turns the GroupMe sublet post into a Chapter~10 matching market.
-The engine reaches minimum clearing prices, the prototype runs end to end, and synthetic analysis shows FCFS losing about 16\% of surplus at the planned pilot size, mostly through competition in constricted sets, with most of the gain going to sublessors.
-Whether real valuations reproduce that gap, and whether students find the prices fair, is for the sessions to show: next, I will collect 5--10 real listings, run the pilot and apply its feedback, and then run the valuation survey.
+The engine reaches minimum clearing prices, the prototype runs end to end, and in simulation FCFS loses about 16\% of surplus at the planned survey size, mostly in constricted sets, with most of the gain going to sublessors.
+A first round with three students rated the process 4 out of 5 and its usability 3.5, which led to a redesigned interface.
+Next: collect 5--10 real listings, test the redesign in round 2, and run the survey to see whether real valuations reproduce the gap.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}

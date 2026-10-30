@@ -110,7 +110,7 @@ def main() -> None:
             # so go by URL; a new session is a new participant anyway.
             page.goto(f"http://localhost:{port}/value_batch")
             page.get_by_role("heading", name="Value the batch").wait_for()
-            boxes = page.get_by_label("Max $/month", exact=True)
+            boxes = page.get_by_label("Most you'd pay ($/month)", exact=True)
             for k, v in enumerate(participant_values(listings).values()):
                 if boxes.nth(k).is_disabled():
                     continue
@@ -126,7 +126,7 @@ def main() -> None:
 
             # 3. Their results.
             page.get_by_role("button", name="Submit").click()
-            page.get_by_role("link", name="See the results").click()
+            page.get_by_test_id("stMain").get_by_role("link", name="See the results").click()  # not the sidebar nav item
             page.get_by_text("Across 1,000 random arrival orders").wait_for()
             page.wait_for_timeout(1500)
             page.set_viewport_size({"width": VIEWPORT["width"], "height": 2400})

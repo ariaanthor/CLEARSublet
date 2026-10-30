@@ -1,0 +1,8 @@
+# App theme (D-20). Blue is ClearSublet throughout, as in the report figures; orange marks
+# first come, first served. Streamlit reads this file when started from the repo root.
+[theme]
+base = "light"
+primaryColor = "#2a78d6"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#eef4fb"
+textColor = "#1f2937"

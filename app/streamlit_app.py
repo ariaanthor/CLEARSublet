@@ -15,22 +15,25 @@ for p in (ROOT, ROOT / "app"):
 import streamlit as st
 
 import participant
+import ui
 
-st.set_page_config(page_title="ClearSublet", layout="wide")
+st.set_page_config(page_title="ClearSublet", page_icon=":material/home_work:", layout="wide")
 
 if st.query_params.get("admin") == "1":
     st.session_state.admin = True  # sticky for this tab, since page links drop the query string
 
-value_page = st.Page("views/value_batch.py", title="Value the batch")
+value_page = st.Page("views/value_batch.py", title="2. Value the batch", icon=":material/edit_note:")
 pages = [
-    st.Page("views/list_unit.py", title="List a unit", default=True),
+    st.Page("views/list_unit.py", title="1. List a unit", icon=":material/add_home:", default=True),
     value_page,
-    st.Page("views/results.py", title="Results"),
+    st.Page("views/results.py", title="3. See the results", icon=":material/insights:"),
 ]
 if st.session_state.get("admin"):
-    pages.append(st.Page("views/admin.py", title="Admin"))
+    pages.append(st.Page("views/admin.py", title="Admin", icon=":material/settings:"))
 
 with st.sidebar:
+    ui.how_it_works()
+    st.divider()
     st.caption(f"Participant {participant.current_id()}")
     if st.button("Start next participant"):
         participant.start_new()
