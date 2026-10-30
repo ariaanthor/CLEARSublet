@@ -20,7 +20,9 @@ Copy the template below for each session. Every change you make should link to a
 - **Task:** 10 small scenarios prepared by the author, each with 3 subletters and 3 listings.
 - **Ratings (averages over the 3):** process 4 / 5 · usability 3.5 / 5. (Per-person ratings and completion times were not recorded here.)
 - **Outcome:** in 7 of the 10 scenarios the result was a perfect matching (all three subletters housed); in the other 3, at least one subletter got no place.
-- **Resulting change:** usability was the weaker score, so the interface was redesigned for first-time users → D-20.
+- **Hard or confusing:** mainly readability. The color was monotonous, the boxes were janky, and overall it looked like a prototype that needed refining.
+- **Data:** each participant reported their own apartment and rent, and they are sharing the study with friends (snowball recruiting for the larger data set).
+- **Resulting change:** usability was the weaker score and the complaints were about readability, so the interface was redesigned for first-time users → D-20.
 
 ---
 
@@ -45,5 +47,6 @@ This table goes into the report's Users & feedback section.
 
 | Feedback (participants) | Change | Decision |
 |---|---|---|
-| Usability rated 3.5 / 5, below the process (4 / 5); round 1, 3 participants | Step tracker, flow summary in the sidebar, tips and fit badges on the valuation page | D-20 |
-| Same | Results lead with the participant's own outcome; ClearSublet blue, FCFS orange | D-20 |
+| "The color was monotonous" (round 1) | Color theme: ClearSublet blue, FCFS orange; green/grey date-fit badges | D-20 |
+| "The boxes were janky"; usability 3.5 / 5 | Results totals in two bordered cards (labels no longer cut off); one card per place on the valuation form; results lead with the participant's own outcome | D-20 |
+| Looked like an unrefined prototype | Step tracker, flow summary in the sidebar, tips on the valuation page | D-20 |
