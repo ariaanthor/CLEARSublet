@@ -193,3 +193,11 @@ Rules: sentences under ~15 words; one idea per sentence; numbers as "$650 a mont
 4. Wizard valuation (recommended) or one improved page.
 5. Whether the course requires an IRB or exempt determination for the survey.
 6. Whether to show "quick-pick" amount buttons. The default is no, because of anchoring (D-07).
+
+**Answers (author, 2026-11-13):**
+1. 3 to 4 weeks. Get the surveys and trials out as soon as possible; the author does the rest of the report. Page limit: _fill in_.
+2. Google Form (D-21).
+3. UMUX-Lite (D-24).
+4. Wizard (D-22).
+5. No IRB step: nobody is required to respond. Add a disclosure of what the data is used for instead (D-21).
+6. No quick-picks (D-22).

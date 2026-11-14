@@ -80,6 +80,9 @@ def main() -> None:
         storage.save_response(b, None)
     storage.set_results_open(True)
 
+    from clearsublet import config
+    from clearsublet.market import Buyer, Market
+
     port = free_port()
     server = subprocess.Popen(
         [sys.executable, "-m", "streamlit", "run", str(ROOT / "app" / "streamlit_app.py"),
@@ -97,43 +100,56 @@ def main() -> None:
                     break
                 except Exception:
                     time.sleep(0.5)
-            page.get_by_role("heading", name="List a unit").wait_for()
+            page.get_by_role("button", name="I'm leaving my place").wait_for()
 
-            # 1. A sublessor filling in the listing form (not submitted).
-            page.get_by_label("Unit", exact=True).fill(f"Synthetic unit {len(listings) + 1}")
-            page.get_by_label("Posted rent ($/month)", exact=True).fill("850")
-            page.mouse.click(8, 400)  # click empty margin to commit the value without opening a tooltip
+            # 1. Someone leaving their place, filling in the listing form (not sent).
+            page.get_by_role("button", name="I'm leaving my place").click()
+            page.get_by_role("heading", name="Tell us about your place").wait_for()
+            page.get_by_label("Describe your place in a few words", exact=True).fill(
+                f"Synthetic unit {len(listings) + 1}")
+            page.get_by_label("Listed rent, in dollars a month", exact=True).fill("850")
+            page.mouse.click(8, 400)  # click empty margin to commit the value
             page.wait_for_timeout(800)
             page.screenshot(path=OUT / "screen_list.png", clip=CLIP)
 
-            # 2. The demo participant valuing the batch. The sidebar is collapsed at this width,
-            # so go by URL; a new session is a new participant anyway.
-            page.goto(f"http://localhost:{port}/value_batch")
-            page.get_by_role("heading", name="Value the batch").wait_for()
-            boxes = page.get_by_label("Most you'd pay ($/month)", exact=True)
-            for k, v in enumerate(participant_values(listings).values()):
-                if boxes.nth(k).is_disabled():
+            # 2. The demo participant saying what they'd pay, one place per screen. A new page load is a
+            # new session, so this is a new participant.
+            page.goto(f"http://localhost:{port}")
+            page.get_by_role("button", name="I want to rent a place").click()
+            page.get_by_text("When do you need a place?").wait_for()
+            next_button = page.get_by_role("button", name="Next", exact=True)
+            next_button.click()
+            plan = participant_values(listings)
+            you = Buyer("you", config.SUMMER_START, config.SUMMER_END, {})
+            fitting = [l for l in listings if Market(listings, []).compatible(you, l)]
+            shot = False
+            for l in fitting:
+                page.get_by_role("heading", name=f"Place {l.id[1:]}:").wait_for()
+                if plan[l.id] is None:
+                    page.get_by_role("button", name="I don't want this place").click()
+                    page.wait_for_timeout(1200)
                     continue
-                if v is None:
-                    page.get_by_role("checkbox", name="Not interested").nth(k).check(force=True)
-                else:
-                    boxes.nth(k).fill(str(v))
-                    boxes.nth(k).press("Tab")
-                page.wait_for_timeout(300)
-            page.mouse.wheel(0, -5000)
-            page.wait_for_timeout(500)
-            page.screenshot(path=OUT / "screen_value.png", clip=CLIP)
+                box = page.get_by_label("Most you'd pay each month, in dollars", exact=True)
+                box.fill(str(plan[l.id]))
+                box.press("Enter")
+                page.wait_for_timeout(1000)
+                if not shot:  # the first place they answer with an amount
+                    shot = True
+                    page.mouse.wheel(0, -5000)
+                    page.wait_for_timeout(500)
+                    page.screenshot(path=OUT / "screen_value.png", clip=CLIP)
+                next_button.click()
+                page.wait_for_timeout(1200)
 
-            # 3. Their results.
-            page.get_by_role("button", name="Submit").click()
-            page.get_by_test_id("stMain").get_by_role("link", name="See the results").click()  # not the sidebar nav item
-            page.get_by_text("Across 1,000 random arrival orders").wait_for()
+            # 3. Their results: what they got, why, the GroupMe comparison, and the first question.
+            page.get_by_role("button", name="Send my answers").click()
+            page.get_by_role("heading", name="A few questions").wait_for()
             page.wait_for_timeout(1500)
             page.set_viewport_size({"width": VIEWPORT["width"], "height": 2400})
             page.wait_for_timeout(1000)
-            bottom = page.get_by_text("A rent that was never bid up").bounding_box()
+            bottom = page.get_by_text("2. If you had typed").bounding_box()
             page.screenshot(path=OUT / "screen_results.png",
-                            clip={**CLIP, "height": bottom["y"] + bottom["height"] + 16 - CLIP["y"]})
+                            clip={**CLIP, "height": bottom["y"] - 8 - CLIP["y"]})
             browser.close()
     finally:
         server.terminate()

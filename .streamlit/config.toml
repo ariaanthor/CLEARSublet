@@ -1,8 +1,14 @@
-# App theme (D-20). Blue is ClearSublet throughout, as in the report figures; orange marks
-# first come, first served. Streamlit reads this file when started from the repo root.
+# App theme (D-20, D-23). Blue is ClearSublet throughout, as in the report figures; orange marks
+# GroupMe (first come, first served). Streamlit reads this file when started from the repo root.
 [theme]
 base = "light"
-primaryColor = "#2a78d6"
+primaryColor = "#1f66c1"
 backgroundColor = "#ffffff"
 secondaryBackgroundColor = "#eef4fb"
 textColor = "#1f2937"
+# Bigger text for first-time and low-vision readers (D-23); Streamlit's default is 16.
+baseFontSize = 18
+
+# Hide the Deploy button and developer menu from participants.
+[client]
+toolbarMode = "minimal"

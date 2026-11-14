@@ -69,9 +69,12 @@ def _e2_from_db(prefix: str, title: str, quick: bool) -> None:
     market = Market(listings, buyers)
     out = E.e2_pilot(market, [b.id for b in buyers], n_orders=100 if quick else config.FCFS_ORDERS)
     meta = pd.DataFrame(storage.get_response_meta())
-    # Ratings next to each respondent's own gains, so E2 can check whether ratings track personal benefit.
-    responses = meta.merge(out.pop("gains"), on="respondent_id")
-    out["responses"] = responses.drop(columns="respondent_id")  # no ids in results/
+    # Ratings and round-2 answers next to each respondent's own gains, so E2 can check whether ratings
+    # track personal benefit. People who listed a place (role 'sublessor') keep their answers but get no
+    # gain here: price minus their floor next to the listing prices could give the floor away (D-16).
+    # Open-text answers never reach this table (storage.get_response_meta leaves them out).
+    responses = meta.merge(out.pop("gains"), on="respondent_id", how="left")
+    out["responses"] = responses.drop(columns=["respondent_id", "listing_id"], errors="ignore")  # no ids
     for name, df in out.items():
         df.to_csv(OUT / f"{prefix}_{name}.csv", index=False)
     s = out["summary"].iloc[0]

@@ -1,7 +1,8 @@
 """ClearSublet prototype. Run from the repo root:  streamlit run app/streamlit_app.py
 
-Participants use the default tab. The study admin opens a second tab at
-http://localhost:8501/?admin=1, which adds the Admin page.
+Participants use the default tab. It opens on a start screen that asks which side they are on, and
+it has no menu: each screen leads to the next (D-22). The study admin opens a second tab at
+http://localhost:8501/?admin=1, which shows every page in a sidebar menu, plus the Admin page.
 """
 
 import sys
@@ -14,29 +15,29 @@ for p in (ROOT, ROOT / "app"):
 
 import streamlit as st
 
-import participant
-import ui
-
-st.set_page_config(page_title="ClearSublet", page_icon=":material/home_work:", layout="wide")
-
 if st.query_params.get("admin") == "1":
     st.session_state.admin = True  # sticky for this tab, since page links drop the query string
+admin = st.session_state.get("admin", False)
 
-value_page = st.Page("views/value_batch.py", title="2. Value the batch", icon=":material/edit_note:")
+# Participants get a narrow column so lines stay short (D-23); the admin's tables need the width.
+st.set_page_config(page_title="ClearSublet", page_icon=":material/home_work:",
+                   layout="wide" if admin else "centered",
+                   initial_sidebar_state="expanded" if admin else "collapsed")
+
+import participant  # noqa: E402
+import ui  # noqa: E402
+
 pages = [
-    st.Page("views/list_unit.py", title="1. List a unit", icon=":material/add_home:", default=True),
-    value_page,
-    st.Page("views/results.py", title="3. See the results", icon=":material/insights:"),
+    st.Page("views/start.py", title="Start", icon=":material/home:", default=True),
+    st.Page("views/list_unit.py", title="Leaving my place", icon=":material/add_home:"),
+    st.Page("views/value_batch.py", title="Need a place", icon=":material/edit_note:"),
+    st.Page("views/results.py", title="Results", icon=":material/insights:"),
 ]
-if st.session_state.get("admin"):
+if admin:
     pages.append(st.Page("views/admin.py", title="Admin", icon=":material/settings:"))
+    with st.sidebar:
+        ui.how_it_works()
 
-with st.sidebar:
-    ui.how_it_works()
-    st.divider()
-    st.caption(f"Participant {participant.current_id()}")
-    if st.button("Start next participant"):
-        participant.start_new()
-        st.switch_page(value_page)
-
-st.navigation(pages).run()
+ui.apply_style()
+participant.current_id()
+st.navigation(pages, position="sidebar" if admin else "hidden").run()

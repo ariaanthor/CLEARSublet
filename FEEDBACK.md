@@ -1,7 +1,7 @@
 # Pilot feedback log
 
 **Protocol** (about 15 minutes, in person, on the author's laptop; see D-08 and D-17):
-0. Before the first participant, open Results in the admin tab (`/?admin=1`). Before each participant, click **Start next participant** in the sidebar.
+0. Before the first participant, open Results in the admin tab (`/?admin=1`). Between participants, tap **Start the next person** on the last screen, or reload the participant tab (D-22). Round 2 follows `surveys/round2_session_script.md`.
 1. Read the consent line aloud.
 2. The participant values the batch while thinking aloud. Note the time the app records.
 3. Show the Results page.
@@ -32,7 +32,10 @@ Copy the template below for each session. Every change you make should link to a
 - **Respondent ID:** R-xxxxxx
 - **Background:** has sublet before? summer plans? (no identifying details)
 - **Time to complete valuation:** _ min
-- **Likert:** fairness _ / 5 · ease _ / 5
+- **Side:** needs a place / leaving a place
+- **Times helped (and on which screen):** _
+- **Round 2 answers:** see Admin → Responses (comprehension right/wrong, fairness 1–5, UMUX-Lite 1–7)
+- **Likert (round 1 only):** fairness _ / 5 · ease _ / 5
 - **Hard or confusing:**
   -
 - **Quotes:**

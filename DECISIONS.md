@@ -166,3 +166,93 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
   - A color theme in `.streamlit/config.toml`: blue for ClearSublet, orange for first come, first served, as in the report figures.
 - **Why:** Feedback round 1 (FEEDBACK.md) rated usability 3.5 of 5, below the process (4 of 5) and below the median-4 ease target, and the complaints were about readability: monotonous color, janky boxes, a prototype look. Each change answers one of those: the color theme and badges (monotone), bordered cards whose labels fit (janky boxes), and the step tracker, tips and summary line (prototype look). The redesign aims at someone who has never seen the app.
 - **Traces to:** *Pilot feedback* (round 1); G2 and G3; D-15 (Results page).
+
+### D-21 Remote rent survey as a Google Form, with contact details in a separate form and a data-use disclosure — *decided 2026-11-13*
+- **What:**
+  - `surveys/rent_survey.md`: paste-ready Google Form text for the rent and housing survey (FINAL_PLAN.md §4 A2), at a grade 6–8 reading level. It collects no names, emails, phone numbers or addresses (the "collect email addresses" setting is off). One question was added to the plan's list, the number of bedrooms, so a reported rent can be read as a room or a whole apartment when calibrating `RENT_MEDIAN`/`RENT_SPREAD` (D-13).
+  - `surveys/contact_signup.md`: a separate form for people who want a round-2 session, so contact details never sit next to survey answers. The rent survey links to it from its confirmation message.
+  - The forms, the app's start screen and the session script (`surveys/round2_session_script.md`) carry the same disclosure: a CS 470 class project, nothing is paid or rented for real, no names, answers saved under a random code and used only for the class report, and anyone can skip a question or stop.
+- **Why:** The author chose a Google Form because it is easy to share through the round-1 referral network. The author confirmed the course needs no IRB step because answering is voluntary, and asked for a disclosure of what the data is used for instead.
+- **Open:** the author's contact line and the date the contact form's answers will be deleted are `_fill in_` placeholders in the drafts.
+- **Traces to:** FINAL_PLAN.md §4 A2 and §10 (author's decisions 2 and 5); D-09 privacy.
+
+### D-22 A start screen that asks which side you're on, a step-by-step valuation, and no study controls on participant screens — *decided 2026-11-13*
+- **What:**
+  - **Start screen** (`app/views/start.py`) with two big buttons: "I want to rent a place for the summer" and "I'm leaving my place and want someone to take it". Each side gets its own short path, so someone who needs a place never sees the listing form. Participants get no menu (`st.navigation(position="hidden")`). The admin tab (`/?admin=1`) keeps the sidebar menu and every page.
+  - **Valuation as a wizard** (`app/views/value_batch.py`):
+    1. "When do you need a place?" with only the dates and a count of the places that fit. Places that don't fit are listed in a collapsed list and skipped.
+    2. One place per screen with one question, "What's the most you'd pay each month for this place?", plus "I don't want this place". A progress bar ("2 of 5 places done") sits at the top.
+    3. A check screen listing every answer with a Change button next to each, and a big "Send my answers" button.
+    - There are Back buttons on every step. Answers are kept in session state under `need_*`, `v_*` and `ni_*` and copied from separate `w_*` widget keys, because Streamlit drops a widget's value once it leaves the screen. Going Back or tapping Change never loses an answer.
+  - **No study controls for participants.** The "Start next participant" sidebar button and the participant id are gone from participant screens. Before, a participant could reset their own session mid-form. The next person now starts in one of three ways (`app/participant.py`):
+    - the helper taps "Start the next person" on the last screen (it appears only after someone has finished);
+    - someone picks a side after the last person saved anything;
+    - the tab is reloaded.
+  - **No dead ends:** every screen says what to do next. "Results appear once the study admin opens them" became "You're done for now! Please hand the laptop back." with a "Check for my results" button. An empty batch says to ask the helper and has a button back to the start.
+  - **Results lead with the person's own outcome** (`app/views/results.py`): "You got **Place 3** for **$787 a month**." (or what their place rented for), then one sentence on why from `clearsublet/explain.py`, then what a GroupMe post would have given them, then the round-2 questions (D-24). The whole group's numbers moved into one "How did the whole group do?" expander: totals, people who wished for another place, every place's price and reason, and the spread over 1,000 reply orders. Each person's row and the arrival-order switch are admin-only.
+  - **Plain words** everywhere, kept in one place, `app/ui.py`. It holds `T`, the questionnaire wording, and `GLOSSARY`, the old → new word table from FINAL_PLAN.md §6 C2. Examples:
+    - "Place 3: 2-bedroom near Green Street" instead of "L3 · …"
+    - "listed rent" for posted rent
+    - "the lowest rent you'll take (only you see this)" for the floor
+    - "If people had just replied to a GroupMe post" for FCFS
+    - "Send my answers" for Submit
+    - "$650 a month" and "May 15 to August 15" for amounts and dates
+  - The price explanations in `explain.py` use the same words ("place", "listed rent", "went up").
+  - **The honesty tip** makes the same two claims as before and nothing stronger: you never pay more than the number you type, and your rent depends on what other people want, not on your own number. It now appears on every place screen, not only the first.
+- **Why:** The author wants the app usable by a middle schooler or someone with little computer experience (FINAL_PLAN.md §6). Round 1 rated usability 3.5 of 5, and its complaints were about readability. The grader's note means round 2 tests whether people understand the prices, which needs the reason for *their own* price up front. The author chose the wizard over one improved page, with no quick-pick amounts (§10, decisions 4 and 6).
+- **Unchanged on purpose:**
+  - Amount boxes start blank and show no example number (D-07): the placeholder is just "Type a number". There are no quick-pick buttons.
+  - Floors stay private (D-15).
+  - The mechanism and what it records are the same: a skipped or non-fitting place is still stored as 0.
+- **Traces to:** *Pilot feedback* (round 1, usability 3.5/5); the grader's round-2 note; D-15, D-17, D-20.
+
+### D-23 Bigger text, larger buttons, a narrow column, and never color alone — *decided 2026-11-13*
+- **What:**
+  - **Text size:** `baseFontSize = 18` in `.streamlit/config.toml` (Streamlit's default is 16). Widget labels, radio choices and button text are raised to the same size; they rendered at 15.75 px. Buttons are at least 3 rem tall (`ui.STYLE`).
+  - **Layout:** `layout="centered"` for participants, so lines stay short. The admin tab stays wide for its tables.
+  - **Contrast:** the primary blue changes from `#2a78d6` to `#1f66c1`. White button text on the old blue measured 4.42:1, just under WCAG AA's 4.5:1. The new blue gives 5.63:1, and 5.09:1 as text on the light-blue background.
+  - **Never color alone:**
+    - the current step has a ▶ as well as blue;
+    - places that fit say "✓ Free …";
+    - GroupMe is named next to its orange badge;
+    - every error is a sentence right under the field it is about.
+  - **Inputs:** the −/+ steppers on amount boxes are hidden; people type the number, with a $ sign in the box. Hover-only help moved into visible text (the note on leaving the lowest rent empty). The Deploy button and developer menu are hidden (`client.toolbarMode = "minimal"`).
+  - **Agree scales** show the numbers in one row with the words under them. At the larger font, the labelled options had wrapped onto a second line out of order.
+- **Why:** FINAL_PLAN.md §6 C3, and round-1 feedback on readability. Each of these was checked in the browser on a demo batch.
+- **To test in round 2:** whether hiding the steppers confuses anyone (the plan asks for this test), and whether one place per screen feels slow with 8 listings.
+- **Traces to:** *Pilot feedback* (round 1); D-20 color theme.
+
+### D-24 Round-2 questionnaire on the Results page, stored next to each person's gain — *decided 2026-11-13*
+- **What:** The two round-1 rating buttons are replaced by the FINAL_PLAN.md §5 B3 questionnaire (`app/questionnaire.py`, wording in `app/ui.py`).
+  - **Comprehension, scored right or wrong** ("Not sure" counts as wrong):
+    1. "Why did your place cost what it did?" The right answer matches that person's own explanation kind (`explain.reason_kind`: contested, rose, flat, unrented, or "none" for a renter who got no place). It is shuffled among two wrong answers and "Not sure"; the order is seeded by the respondent id, so it stays the same across reruns. For a price that never rose, "the person leaving picked this price" is close to true (the price equals their lowest rent), so that kind gets a different wrong answer ("many people wanted it").
+    2. Renters who got a place: "If you had typed a higher number for your place, would you have paid more?" (right: No).
+    3. Everyone: "Some places cost more than their listed rent. Why?" (right: more than one person wanted them).
+    4. People who listed a place: "Can ClearSublet rent your place for less than your lowest rent?" (right: No).
+  - **Fairness, 1–5:**
+    - the outcome ("The price I got was fair", worded for each side and outcome);
+    - the procedure ("The way ClearSublet sets prices is fair");
+    - the grader's question: "ClearSublet's prices sometimes go above the listed rent. That is fair.";
+    - "I would use ClearSublet instead of posting in GroupMe."
+  - **Usability:** UMUX-Lite (Lewis, Utesch & Maher 2013), two items on a 1–7 scale in plain words: "ClearSublet does what I need it to do." and "ClearSublet is easy to use." The plain wording departs slightly from the published items, so say so when reporting the score.
+  - **Open text, optional:** "What was hard or confusing?" (it merges the plan's "What was hardest?" and "What was confusing?") and "What would you change?"
+  - Every scored and scale question is required. A missing answer shows an error under that question.
+- **Storage:**
+  - The answers go in new columns of `responses` (`storage.QUESTION_COLUMNS`). Older databases get the columns on first use and keep `likert_fairness` and `likert_ease`.
+  - A person who listed a place gets their own row with `role = 'sublessor'`, the id of their place, and no values. `get_buyers` skips those rows, so they never enter the market.
+  - Answers are saved once and never overwritten.
+  - Open-text answers are read only by the admin page (`get_open_answers`). They are left out of `get_response_meta`, so they never reach `results/`.
+- **Analysis:** `run_all` now left-joins the answers to the gains and drops `listing_id`. People who listed a place keep their ratings in `e2_pilot_responses.csv` but get no gain column: their gain is price minus floor, which next to the listing prices could give the floor away (D-16).
+- **Why:** The grader's note asks round 2 to test whether real subletters understand the prices and find them fair, given that most of the simulated gain goes to sublessors (D-19). Storing the answers in the same row as each person's valuation lets FINAL_PLAN.md §5 B4 compare fairness ratings with each person's own gain. The author chose UMUX-Lite to keep sessions short (§10, decision 3).
+- **Traces to:** the grader's round-2 note; D-15, D-16, D-19; round 1's 3.5/5 usability as the baseline.
+
+### D-25 A readability test keeps participant text near grade 7 — *decided 2026-11-13*
+- **What:** `tests/test_readability.py` scores every participant-facing string in `app/ui.py` (with sample values in the placeholders) and every kind of price explanation. It uses the Flesch–Kincaid grade formula with a simple vowel-group syllable count, so no new dependency. It checks that:
+  - the text as a whole is at grade 7 or below;
+  - no string of 8 or more words is above grade 10;
+  - no sentence is longer than 20 words;
+  - none of the old study words appear (batch, posted rent, floor, FCFS, submit, unit, sublessor, …).
+  
+  Today the text as a whole scores about grade 1.
+- **Why:** FINAL_PLAN.md §6 C2 asks for grade 7 or below and a test that keeps it from drifting. The formula is rough on single short strings, so the grade-7 target applies to the whole set, with a looser per-string cap to catch outliers.
+- **Traces to:** FINAL_PLAN.md §6 C2; D-22.

@@ -1,6 +1,11 @@
 """SQLite storage for the current batch: listings and pseudonymous valuation responses.
 
 No names or emails are collected; respondents are identified by a random id.
+
+The responses table also holds the round-2 questionnaire (D-24), in columns added to it so the
+answers join to each respondent's gain. Someone who listed a place answers the same questionnaire;
+their row has role 'sublessor', no values, and the id of the place they listed. Older databases
+get the new columns on first use, and the old ones (likert_fairness, likert_ease) are kept.
 """
 
 from __future__ import annotations
@@ -39,6 +44,42 @@ CREATE TABLE IF NOT EXISTS settings (
 """
 
 
+# Round-2 questionnaire columns (D-24), added to responses. *_answer holds the key of the choice
+# picked (see app/ui.py), *_correct is 1 or 0, and NULL means the question was not asked.
+QUESTION_COLUMNS = {
+    "role": "TEXT",  # 'subletter' (needs a place) or 'sublessor' (leaving a place); NULL in old rows = subletter
+    "listing_id": "TEXT",  # the place a sublessor listed
+    "q_reason_kind": "TEXT",  # which explanation their own price got: contested / rose / flat / unrented / none
+    "q_reason_answer": "TEXT",
+    "q_reason_correct": "INTEGER",
+    "q_higher_answer": "TEXT",
+    "q_higher_correct": "INTEGER",
+    "q_above_answer": "TEXT",
+    "q_above_correct": "INTEGER",
+    "q_floor_answer": "TEXT",
+    "q_floor_correct": "INTEGER",
+    "fair_outcome": "INTEGER",  # 1-5
+    "fair_procedure": "INTEGER",  # 1-5
+    "fair_above_rent": "INTEGER",  # 1-5, the grader's question about prices above listed rent
+    "prefer_over_groupme": "INTEGER",  # 1-5
+    "umux_capabilities": "INTEGER",  # 1-7, UMUX-Lite item 1
+    "umux_easy": "INTEGER",  # 1-7, UMUX-Lite item 2
+    "open_hard": "TEXT",
+    "open_change": "TEXT",
+    "questionnaire_at": "TEXT",
+}
+# Free text may hold anything a person typed, so it never leaves the database (see get_response_meta).
+OPEN_TEXT_COLUMNS = ("open_hard", "open_change")
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Add any questionnaire column an older database lacks; existing columns and rows are kept."""
+    have = {r[1] for r in conn.execute("PRAGMA table_info(responses)")}
+    for name, kind in QUESTION_COLUMNS.items():
+        if name not in have:
+            conn.execute(f"ALTER TABLE responses ADD COLUMN {name} {kind}")
+
+
 @contextmanager
 def connect():
     """Open the batch database, commit on success, and always close it."""
@@ -46,6 +87,7 @@ def connect():
     conn = sqlite3.connect(config.DB_PATH)
     try:
         conn.executescript(SCHEMA)
+        _migrate(conn)
         with conn:
             yield conn
     finally:
@@ -92,8 +134,8 @@ def save_response(buyer: Buyer, seconds_to_complete: float | None) -> bool:
     try:
         with connect() as conn:
             conn.execute(
-                "INSERT INTO responses (respondent_id, submitted_at, start, end, values_json, seconds_to_complete) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT INTO responses (respondent_id, submitted_at, start, end, values_json, seconds_to_complete, role) "
+                "VALUES (?, ?, ?, ?, ?, ?, 'subletter')",
                 (buyer.id, datetime.now().isoformat(timespec="seconds"), buyer.start.isoformat(),
                  buyer.end.isoformat(), json.dumps(buyer.values), seconds_to_complete),
             )
@@ -106,26 +148,68 @@ def get_buyers() -> list[Buyer]:
     """Buyers in actual submission order (used as the observed FCFS arrival order).
 
     Rows are only ever inserted, so rowid order is submission order, even within one second.
+    Sublessors' questionnaire rows are not buyers and are skipped.
     """
     with connect() as conn:
-        rows = conn.execute("SELECT respondent_id, start, end, values_json FROM responses ORDER BY rowid").fetchall()
+        rows = conn.execute("SELECT respondent_id, start, end, values_json FROM responses "
+                            "WHERE role IS NULL OR role != 'sublessor' ORDER BY rowid").fetchall()
     return [Buyer(r[0], date.fromisoformat(r[1]), date.fromisoformat(r[2]), json.loads(r[3])) for r in rows]
 
 
 def save_ratings(respondent_id: str, fairness: int, ease: int) -> None:
+    """The round-1 ratings form. Kept so old databases and analyses still work; the app now uses
+    save_questionnaire."""
     with connect() as conn:
         conn.execute("UPDATE responses SET likert_fairness = ?, likert_ease = ? WHERE respondent_id = ?",
                      (fairness, ease, respondent_id))
 
 
-def get_response_meta() -> list[dict]:
-    """Per-respondent completion time and Likert ratings, in submission order."""
+def save_questionnaire(respondent_id: str, answers: dict, listing: Listing | None = None) -> bool:
+    """Store round-2 answers (keys from QUESTION_COLUMNS) for a respondent.
+
+    For a subletter the row already exists (their valuation). For a sublessor, pass the listing they
+    listed: a row with role 'sublessor' is created for them. Answers are saved once; returns False if
+    this respondent already answered, or has no row.
+    """
+    unknown = set(answers) - set(QUESTION_COLUMNS)
+    if unknown:
+        raise ValueError(f"unknown questionnaire columns: {sorted(unknown)}")
     with connect() as conn:
-        rows = conn.execute(
-            "SELECT respondent_id, seconds_to_complete, likert_fairness, likert_ease FROM responses ORDER BY rowid"
-        ).fetchall()
-    return [dict(respondent_id=r[0], seconds_to_complete=r[1], likert_fairness=r[2], likert_ease=r[3])
-            for r in rows]
+        if listing is not None:
+            conn.execute(
+                "INSERT OR IGNORE INTO responses "
+                "(respondent_id, submitted_at, start, end, values_json, role, listing_id) "
+                "VALUES (?, ?, ?, ?, '{}', 'sublessor', ?)",
+                (respondent_id, datetime.now().isoformat(timespec="seconds"), listing.start.isoformat(),
+                 listing.end.isoformat(), listing.id))
+        fields = {**answers, "questionnaire_at": datetime.now().isoformat(timespec="seconds")}
+        cur = conn.execute(
+            f"UPDATE responses SET {', '.join(f'{k} = ?' for k in fields)} "
+            "WHERE respondent_id = ? AND questionnaire_at IS NULL",
+            (*fields.values(), respondent_id))
+    return cur.rowcount == 1
+
+
+def get_response_meta() -> list[dict]:
+    """Per-respondent completion time, ratings and questionnaire answers, in submission order.
+
+    The open-text answers are left out (see get_open_answers), so this can feed results/ once the
+    respondent id is dropped.
+    """
+    cols = ["respondent_id", "seconds_to_complete", "likert_fairness", "likert_ease",
+            *[c for c in QUESTION_COLUMNS if c not in OPEN_TEXT_COLUMNS]]
+    with connect() as conn:
+        rows = conn.execute(f"SELECT {', '.join(cols)} FROM responses ORDER BY rowid").fetchall()
+    return [dict(zip(cols, r)) for r in rows]
+
+
+def get_open_answers() -> list[dict]:
+    """The open-text answers, for the admin page only (never written to results/)."""
+    with connect() as conn:
+        rows = conn.execute("SELECT respondent_id, role, open_hard, open_change FROM responses "
+                            "WHERE COALESCE(open_hard, '') != '' OR COALESCE(open_change, '') != '' "
+                            "ORDER BY rowid").fetchall()
+    return [dict(respondent_id=r[0], role=r[1], hard_or_confusing=r[2], would_change=r[3]) for r in rows]
 
 
 def results_open() -> bool:

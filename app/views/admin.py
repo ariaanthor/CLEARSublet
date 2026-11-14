@@ -1,10 +1,18 @@
-"""Admin page, shown only in a tab opened at /?admin=1. Floors are visible here."""
+"""Admin page, shown only in a tab opened at /?admin=1. Floors, ids and open-text answers are visible here."""
 
+import pandas as pd
 import streamlit as st
 
 import storage
 
 st.title("Admin")
+
+st.subheader("Participants")
+st.markdown(
+    "Participants use the other tab, which has no menu and no participant id on screen (D-22). "
+    "**To start the next person:** tap *Start the next person* at the bottom of the participant's last screen, "
+    "or reload that tab. Picking a side on the start screen after someone has finished also starts a new person. "
+    "The newest row in **Responses** below is the person who just finished.")
 
 st.subheader("Results")
 is_open = storage.results_open()
@@ -41,9 +49,16 @@ else:
 
 st.subheader("Responses")
 meta = storage.get_response_meta()
-st.write(f"{len(meta)} responses, {sum(m['likert_fairness'] is not None for m in meta)} with ratings.")
+st.write(f"{len(meta)} rows ({sum(m['role'] == 'sublessor' for m in meta)} from people who listed a place), "
+         f"{sum(m['questionnaire_at'] is not None for m in meta)} with round-2 answers.")
 if meta:
-    st.dataframe(meta, hide_index=True)
+    df = pd.DataFrame(meta).dropna(axis=1, how="all")  # hide questionnaire columns nobody has answered yet
+    st.dataframe(df, hide_index=True)
+    st.caption("`*_correct`: 1 = right, 0 = wrong. `fair_*`: 1–5. `umux_*`: 1–7. Blank = not asked.")
+opens = storage.get_open_answers()
+if opens:
+    st.markdown("**Open-text answers** (never written to `results/`)")
+    st.dataframe(opens, hide_index=True)
 
 st.subheader("Batch")
 st.caption("Archiving renames the database (it stays in data/responses/, git-ignored) and starts an empty batch. "
