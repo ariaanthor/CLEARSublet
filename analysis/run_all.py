@@ -12,6 +12,7 @@ import pandas as pd
 
 from analysis import experiments as E
 from analysis import plots
+from analysis import round2 as R2
 from clearsublet import config
 from clearsublet.dgs import run_dgs
 from clearsublet.market import Market, load_market_json
@@ -58,6 +59,20 @@ def run_e4(quick: bool) -> None:
                    "fcfs_match_rate_mean_mean"]].round(3).to_string(index=False))
 
 
+def for_results(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop what must never reach results/: respondent ids, and rents that can equal a private floor (D-16, D-28)."""
+    from app import storage
+
+    return df.drop(columns=list(storage.NOT_FOR_RESULTS), errors="ignore")
+
+
+def holds_demo_batch(buyers) -> bool:
+    """True if the batch holds the synthetic demo subletters (S1, S2, ...), as round-2 sessions do (D-27)."""
+    from app import storage
+
+    return any(storage.SYNTHETIC_ID.fullmatch(b.id) for b in buyers)
+
+
 def _e2_from_db(prefix: str, title: str, quick: bool) -> None:
     """E2 on whatever batch is in the app's database (config.DB_PATH); writes results/<prefix>_*."""
     from app import storage  # imported here so the other steps never create the database
@@ -74,7 +89,7 @@ def _e2_from_db(prefix: str, title: str, quick: bool) -> None:
     # gain here: price minus their floor next to the listing prices could give the floor away (D-16).
     # Open-text answers never reach this table (storage.get_response_meta leaves them out).
     responses = meta.merge(out.pop("gains"), on="respondent_id", how="left")
-    out["responses"] = responses.drop(columns=["respondent_id", "listing_id"], errors="ignore")  # no ids
+    out["responses"] = for_results(responses)
     for name, df in out.items():
         df.to_csv(OUT / f"{prefix}_{name}.csv", index=False)
     s = out["summary"].iloc[0]
@@ -91,6 +106,12 @@ def run_e2(quick: bool) -> None:
     """Pilot results from the app's database. Skipped until listings and responses exist."""
     if not config.DB_PATH.exists():
         print("skipped: no pilot database yet (data/responses/clearsublet.db)")
+        return
+    from app import storage
+
+    if holds_demo_batch(storage.get_buyers()):  # never label synthetic subletters as the real pilot
+        print("skipped: this database holds the synthetic demo batch (round-2 sessions); E2 runs on real "
+              "batches only. Use --only r2 for the round-2 answers.")
         return
     _e2_from_db("e2_pilot", "Pilot batch", quick)
 
@@ -125,6 +146,31 @@ def run_e2_synthetic(quick: bool) -> None:
             config.DB_PATH = real_db
 
 
+def run_round2(quick: bool) -> None:
+    """Round 2 (understanding and fairness) from the app's database. Skipped until someone has answered."""
+    if not config.DB_PATH.exists():
+        print("skipped: no database yet (data/responses/clearsublet.db)")
+        return
+    from app import storage  # imported here so the other steps never create the database
+
+    meta = storage.get_response_meta()
+    if not any(m["questionnaire_at"] for m in meta):
+        print("skipped: nobody has answered the round-2 questions yet")
+        return
+    listings, buyers = storage.get_listings(), storage.get_buyers()
+    market = Market(listings, buyers) if listings and buyers else None
+    out = R2.summarize(meta, market)
+    for name, df in out.items():
+        for_results(df).to_csv(OUT / f"r2_{name}.csv", index=False)  # aggregates and id-free rows (D-16, D-26)
+    rows = out.get("fairness_vs_gain")
+    if rows is not None and len(rows):
+        plots.fairness_vs_gain(rows, OUT / "r2_fairness_vs_gain.png",
+                               f"Round 2: fairness vs. own gain ({len(rows)} "
+                               f"{'person' if len(rows) == 1 else 'people'} who needed a place)")
+    print(out["comprehension"].round(2).to_string(index=False))
+    print(out["umux"].round(1).to_string(index=False))
+
+
 def _figure_round(market: Market, min_buyers: int = 3, min_listings: int = 2):
     """First DGS round whose constricted set is big enough to be worth drawing."""
     return next((r for r in run_dgs(market).rounds
@@ -150,7 +196,7 @@ def run_network_figures() -> None:
               f"raise {log.neighborhood} by {log.step}")
 
 
-STEPS = {"e1": run_e1, "e2": run_e2, "e2s": run_e2_synthetic, "e3": run_e3, "e4": run_e4, "figures": lambda quick: run_network_figures()}
+STEPS = {"e1": run_e1, "e2": run_e2, "e2s": run_e2_synthetic, "e3": run_e3, "e4": run_e4, "r2": run_round2, "figures": lambda quick: run_network_figures()}
 
 
 def main() -> None:

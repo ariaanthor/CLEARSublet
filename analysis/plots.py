@@ -86,6 +86,28 @@ def surplus_histogram(fcfs_surplus: pd.Series, dgs_surplus: float, out: Path, ti
     plt.close(fig)
 
 
+def fairness_vs_gain(rows: pd.DataFrame, out: Path, title: str) -> None:
+    """Round 2: outcome and procedural fairness (1-5) against each person's ClearSublet - GroupMe gain.
+
+    Two markers per person, nudged apart vertically so equal ratings don't hide each other.
+    """
+    fig, ax = plt.subplots(figsize=(3.4, 2.3))
+    _style_axes(ax)
+    ax.axvline(0, color=MUTED, linewidth=0.8)
+    for col, label, color, marker, dy in [("fair_outcome", "The price I got was fair", BLUE, "o", -0.08),
+                                         ("fair_procedure", "The way prices are set is fair", ORANGE, "s", 0.08)]:
+        ax.scatter(rows.gain_difference, rows[col] + dy, s=18, color=color, marker=marker, label=label,
+                   edgecolor=SURFACE, linewidth=0.5)
+    ax.set_yticks(range(1, 6), ["1 disagree", "2", "3", "4", "5 agree"])
+    ax.set_ylim(0.5, 5.5)
+    ax.set_xlabel("Own gain, ClearSublet minus GroupMe ($/month)")
+    ax.set_ylabel("Rating")
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2, handlelength=1.2)
+    ax.set_title(title, loc="left")
+    fig.savefig(out)
+    plt.close(fig)
+
+
 def constricted_set_figure(log: RoundLog, out: Path, title: str) -> None:
     """Preferred-seller graph at one DGS round with the constricted set highlighted.
 

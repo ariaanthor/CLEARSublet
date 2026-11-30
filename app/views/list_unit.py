@@ -1,4 +1,11 @@
-"""Someone leaving their place lists it. The lowest rent (floor) is private and never shown to others."""
+"""Someone leaving their place lists it. The lowest rent (floor) is private and never shown to others.
+
+In a demo batch, the synthetic subletters also say what they'd pay for the new place (D-27), so the
+person can see what happens when several people want it. The time spent on the form is kept and
+stored with their round-2 answers (D-28).
+"""
+
+import time
 
 import streamlit as st
 
@@ -39,6 +46,7 @@ if ss.get("my_listing") and not ss.get("list_adding"):
 
 st.info(T["list_intro"], icon=":material/lock:")
 errs: dict = ss.get("list_errs", {})
+ss.setdefault("list_t0", time.time())  # when this person first saw the form
 
 
 def field_error(name: str) -> None:
@@ -83,6 +91,8 @@ if submitted:
         )
         assert not listing_problems(listing), listing_problems(listing)  # the checks above cover every rule
         storage.save_listing(listing)
+        storage.add_synthetic_demand(listing)  # demo batches only; does nothing in a real batch
+        ss.setdefault("list_seconds", time.time() - ss.list_t0)  # time to list their first place
         ss.my_listing, ss.list_adding = listing.id, False
         for key in ("list_name", "list_rent", "list_floor"):
             ss.pop(key, None)

@@ -1,5 +1,6 @@
 """Storage and the participant flow on a shared laptop, against a throwaway database."""
 
+import json
 import sqlite3
 import sys
 from datetime import date
@@ -173,6 +174,8 @@ def test_review_step_lists_answers_and_change_keeps_them():
     (b,) = storage.get_buyers()
     assert b.values == {"L1": 700, "L2": 0}
     assert any("You're done for now" in i.value for i in at.info)  # results closed: no dead end
+    steps = json.loads(storage.get_response_meta()[0]["step_seconds_json"])  # seconds per step (D-28)
+    assert set(steps) == {"dates", "L1", "L2", "review"} and all(v >= 0 for v in steps.values())
 
 
 def test_next_participant_gets_a_fresh_id_and_blank_form():
@@ -219,12 +222,32 @@ def test_results_lead_with_own_place_then_save_the_questions():
     assert len(at.error) >= 7
     assert storage.get_response_meta()[0]["questionnaire_at"] is None
 
+    page = _texts(at)
+    assert "We tried 1,000 different reply orders" in page  # GroupMe over random orders, not arrival order
+    assert "These are averages over the 1,000 reply orders" in page
+
     _answer_every_question(at)
     _click(at, "Save my answers")
     assert "You're all done" in _texts(at)
     row = storage.get_response_meta()[0]
     assert row["role"] == "subletter" and row["fair_outcome"] == 3 and row["umux_easy"] == 3
     assert row["q_reason_correct"] in (0, 1) and row["q_above_answer"] is not None
+
+    # What S1 was shown is stored with the answers: their place, rent and gain, and GroupMe's numbers.
+    from clearsublet.dgs import run_dgs
+    from clearsublet.fcfs import run_fcfs_random
+    from clearsublet.market import Market
+    from clearsublet.metrics import buyer_payoffs
+
+    m = Market(storage.get_listings(), storage.get_buyers())
+    r = run_dgs(m)
+    runs = run_fcfs_random(m)
+    assert row["shown_listing"] == r.assignment["S1"] and row["shown_buyers"] == 12
+    assert row["shown_gain"] == buyer_payoffs(m, r.assignment, r.prices)["S1"]
+    assert row["shown_groupme_share"] == pytest.approx(sum(x.assignment["S1"] is not None for x in runs) / len(runs))
+    assert row["shown_groupme_gain"] == pytest.approx(
+        sum(buyer_payoffs(m, x.assignment, x.prices)["S1"] for x in runs) / len(runs))
+    assert row["results_seconds"] is not None
 
 
 def test_leaver_lists_a_place_and_answers_about_it():
@@ -242,6 +265,9 @@ def test_leaver_lists_a_place_and_answers_about_it():
     _click(at, "Add my place")
     assert at.session_state.my_listing == "L9"
     assert storage.get_listings()[-1].floor == 700
+    # In the demo batch the synthetic subletters also say what they'd pay for the new place (D-27).
+    assert all("L9" in b.values for b in storage.get_buyers())
+    assert sum(b.values["L9"] >= 700 for b in storage.get_buyers()) >= 2  # several want it: it can be bid up
 
     _click(at, "See what happened to my place")  # results still closed: a friendly wait, not a dead end
     assert any("You're done for now" in i.value for i in at.info)
@@ -256,3 +282,54 @@ def test_leaver_lists_a_place_and_answers_about_it():
     mine = meta[at.session_state.respondent_id]
     assert mine["role"] == "sublessor" and mine["listing_id"] == "L9" and mine["q_floor_answer"] is not None
     assert len(storage.get_buyers()) == 12  # the leaver's row is not a buyer
+    assert mine["seconds_to_complete"] is not None  # time on the listing form (D-28)
+    assert mine["shown_listing"] == "L9" and mine["shown_groupme_share"] is not None and mine["shown_gain"] is None
+
+
+def test_synthetic_demand_touches_only_synthetic_rows_and_never_overwrites():
+    storage.load_demo_batch()
+    storage.save_response(Buyer("R-real", *SUMMER, {"L1": 900}), 60.0)
+    place = Listing("L9", "listed in a session", *SUMMER, 800, 600)
+    storage.save_listing(place)
+    keen = storage.add_synthetic_demand(place)
+    buyers = {b.id: b for b in storage.get_buyers()}
+    assert "L9" not in buyers["R-real"].values  # a real person's answers are never changed
+    synthetic = [b for b in buyers.values() if b.id.startswith("S")]
+    assert len(synthetic) == 12 and all("L9" in b.values for b in synthetic)
+    assert keen == sum(b.values["L9"] >= 600 for b in synthetic)
+    before = {b.id: b.values["L9"] for b in synthetic}
+    storage.add_synthetic_demand(place)  # a second call changes nothing
+    assert {b.id: b.values["L9"] for b in storage.get_buyers() if b.id.startswith("S")} == before
+
+
+def test_synthetic_demand_does_nothing_in_a_real_batch():
+    storage.save_listing(Listing("L1", "real", *SUMMER, 800, 600))
+    storage.save_response(Buyer("R-a", *SUMMER, {"L1": 900}), 60.0)
+    place = Listing("L2", "new", *SUMMER, 700, 500)
+    storage.save_listing(place)
+    assert storage.add_synthetic_demand(place) == 0
+    assert storage.get_buyers()[0].values == {"L1": 900}
+
+
+def test_admin_cannot_mix_real_listings_into_the_demo_batch():
+    storage.load_demo_batch()
+    at = _app()
+    at.session_state.admin = True
+    at.switch_page("views/admin.py").run()
+    assert not at.exception
+    assert next(b for b in at.button if b.label == "Load data/listings.csv into the batch").disabled
+
+
+def test_e2_refuses_the_demo_batch_and_results_never_get_ids_or_floor_rents(tmp_path, monkeypatch, capsys):
+    import pandas as pd
+
+    from analysis import run_all as RA
+
+    monkeypatch.setattr(RA, "OUT", tmp_path / "results")
+    storage.load_demo_batch()
+    RA.run_e2(quick=True)
+    assert "synthetic demo batch" in capsys.readouterr().out
+    assert not (tmp_path / "results").exists()
+    df = pd.DataFrame([{"respondent_id": "R-a", "listing_id": "L1", "shown_listing": "L1", "shown_rent": 600,
+                        "fair_outcome": 4}])
+    assert list(RA.for_results(df).columns) == ["fair_outcome"]

@@ -3,12 +3,15 @@
 Comprehension questions are scored right or wrong; the fairness items separate the outcome
 ("the price I got") from the procedure ("the way prices are set") and ask the grader's question
 about prices above listed rent; usability is UMUX-Lite. Answers go into new columns of the
-responses table (storage.QUESTION_COLUMNS), so they join to each person's own gain.
+responses table (storage.QUESTION_COLUMNS), so they join to each person's own gain. What the person
+was shown (their place, rent, gain, and the GroupMe comparison) is saved with the answers (D-28),
+because later people can change the batch's outcome after someone has answered.
 """
 
 from __future__ import annotations
 
 import random
+import time
 
 import streamlit as st
 
@@ -60,9 +63,14 @@ def answers_to_columns(qs: list[dict], picked: dict, role: str, open_hard: str =
     return out
 
 
-def render(respondent_id: str, role: str, kind: str, got_outcome: bool, listing: Listing | None = None) -> None:
-    """Draw the questions and save them once every required one is answered."""
+def render(respondent_id: str, role: str, kind: str, got_outcome: bool, listing: Listing | None = None,
+           shown: dict | None = None) -> None:
+    """Draw the questions and save them once every required one is answered.
+
+    shown: what the Results page showed this person (storage.QUESTION_COLUMNS shown_*), saved with the answers.
+    """
     ss = st.session_state
+    ss.setdefault("q_t0", time.time())  # when they first saw their results
     qs = build(respondent_id, role, kind, got_outcome)
     missing = ss.get("q_missing", set())
 
@@ -87,7 +95,9 @@ def render(respondent_id: str, role: str, kind: str, got_outcome: bool, listing:
     if st.button(T["q_save"], type="primary", icon=":material/send:", width="stretch"):
         ss.q_missing = {col for col, v in picked.items() if v is None}
         if not ss.q_missing:
-            storage.save_questionnaire(respondent_id, answers_to_columns(qs, picked, role, hard, change),
-                                       listing=listing if role == "leaver" else None)
+            answers = {**answers_to_columns(qs, picked, role, hard, change), **(shown or {}),
+                       "results_seconds": round(time.time() - ss.q_t0, 1)}
+            storage.save_questionnaire(respondent_id, answers, listing=listing if role == "leaver" else None,
+                                       seconds_to_complete=ss.get("list_seconds") if role == "leaver" else None)
             ss.answered = True
         st.rerun()

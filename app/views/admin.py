@@ -22,7 +22,13 @@ if st.button("Close results" if is_open else "Open results", type="primary"):
     st.rerun()
 
 st.subheader("Listings")
-if st.button("Load data/listings.csv into the batch"):
+demo = bool(storage.synthetic_subletters())
+if demo:
+    st.caption("This is the synthetic demo batch. Places that participants list here are also valued by the "
+               "synthetic subletters S1–S12 (D-27), so a place can be wanted by several people. Archive this batch "
+               "before loading real listings, so real and synthetic data never mix.")
+if st.button("Load data/listings.csv into the batch", disabled=demo,
+             help="Archive the demo batch first." if demo else None):
     try:
         st.success(f"Imported {storage.import_listings_csv()} listings.")
     except ValueError as e:

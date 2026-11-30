@@ -12,6 +12,7 @@ season spreads windows apart, so fewer pairs overlap by MIN_OVERLAP_DAYS.
 
 from __future__ import annotations
 
+import zlib
 from datetime import timedelta
 from functools import lru_cache
 
@@ -58,6 +59,24 @@ def generate(n_listings: int, buyer_ratio: float, overlap_density: float,
                   for l, t in zip(listings, tastes)}
         buyers.append(Buyer(f"S{i + 1}", start, end, values))
     return listings, buyers
+
+
+def value_for_new_listing(buyer: Buyer, listing: Listing, known: list[Listing], value_spread: float = 0.2,
+                          buyer_spread: float = 0.1, seed: int = config.SEED) -> int:
+    """A synthetic buyer's value for a listing added after the batch was generated (D-27).
+
+    Same model as generate(): posted rent x the buyer's overall willingness x a fresh taste factor,
+    and 0 if the dates overlap by less than MIN_OVERLAP_DAYS. The willingness factor isn't stored,
+    so it is estimated from the buyer's existing values: exp(mean log(value / posted rent)) over the
+    listings they value (the taste factors average out in log space). A buyer who values nothing yet
+    draws a fresh one. The draw is seeded by the buyer and listing ids, so it is reproducible.
+    """
+    if overlap_days(buyer.start, buyer.end, listing.start, listing.end) < config.MIN_OVERLAP_DAYS:
+        return 0
+    rng = np.random.default_rng([seed, zlib.crc32(f"{buyer.id}|{listing.id}".encode())])
+    ratios = [buyer.values[l.id] / l.posted_rent for l in known if buyer.values.get(l.id, 0) > 0]
+    budget = float(np.exp(np.mean(np.log(ratios)))) if ratios else float(rng.lognormal(0, buyer_spread))
+    return int(round(listing.posted_rent * budget * rng.lognormal(0, value_spread)))
 
 
 def edge_density(market: Market) -> float:

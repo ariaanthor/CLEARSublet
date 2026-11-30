@@ -117,13 +117,16 @@ T = {
     "got": "You got **{place}** for **{rent} a month**.",
     "got_none": "You did not get a place this time.",
     "why_none": "Every place that fit your dates cost as much as you said you'd pay, or more.",
-    "groupme_got": "If people had just replied to a GroupMe post, you would have gotten {place} for {rent} a month.",
-    "groupme_none": "If people had just replied to a GroupMe post, you would not have gotten a place.",
     "place_rented": "Your place, **{place}**, rents for **{rent} a month**.",
     "place_unrented": "Your place, **{place}**, did not get rented this time.",
-    "groupme_rented": "If people had just replied to a GroupMe post, your place would rent for {rent} a month, "
-                      "its listed rent.",
-    "groupme_unrented": "If people had just replied to a GroupMe post, your place would not get rented.",
+    # The GroupMe comparison is over many random reply orders, not the order people came in (D-27):
+    # in a session, people arrive in the order they were scheduled, and in a demo batch a real person
+    # always comes after the synthetic subletters, which would make GroupMe look worse than it is.
+    "groupme_intro": "With GroupMe, the first person to reply gets the place. We tried {orders} different reply orders.",
+    "groupme_got": "You got a place {freq}. Most often it was {place} for {rent} a month.",
+    "groupme_none": "You never got a place.",
+    "groupme_rented": "Your place got rented {freq}, always for its listed rent of {rent} a month.",
+    "groupme_unrented": "Your place never got rented.",
     "group_title": "How did the whole group do?",
     "group_matched": "How well the places matched people",
     "group_matched_help": "For each person who got a place: the most they'd pay, minus the lowest rent "
@@ -136,6 +139,7 @@ T = {
     "group_rent": "ClearSublet rent",
     "group_why": "Why",
     "group_not_rented": "Not rented",
+    "group_average": "These are averages over the {orders} reply orders.",
     "group_private": "Only the renter sees this",
     "group_private_note": "If a price never went up, it is the lowest rent the person leaving would take. "
                           "So only the person who rents that place sees it.",
@@ -156,7 +160,7 @@ T = {
 
 # Sample values used to fill the {placeholders} when the readability test scores the text.
 SAMPLE = dict(place="Place 3", rent="$787", amount="$650", dates="May 15 to August 15", n=3, done=2, total=5,
-              days=30, pct=75, orders="1,000", gap=12)
+              days=30, pct=75, orders="1,000", gap=12, freq="about 4 times out of 10")
 
 NOT_SURE = "Not sure"
 # Agree scales: the number is the choice, the words sit under it, so a row never wraps out of order.
@@ -235,10 +239,26 @@ def participant_strings() -> list[str]:
     out += list(FAIR_OUTCOME.values()) + [FAIR_PROCEDURE, FAIR_ABOVE_RENT, PREFER, UMUX_CAPABILITIES, UMUX_EASY,
                                           OPEN_HARD, OPEN_CHANGE]
     out += list(AGREE_5.values()) + [label for steps in STEPS.values() for label in steps]
+    out += [frequency(k, 1000) for k in (1000, 990, 600, 100, 20)]
     return out
 
 
 # ---- Formatting -------------------------------------------------------------------------------
+
+def frequency(k: int, n: int) -> str:
+    """How often something happened in k of n tries, in words: 'every time', 'about 4 times out of 10'.
+
+    Used only when 0 < k; 'never' is its own sentence (T['groupme_none'], T['groupme_unrented']).
+    """
+    if k >= n:
+        return "every time"
+    tenths = round(10 * k / n)
+    if tenths >= 10:
+        return "almost every time"
+    if tenths == 0:
+        return "less than 1 time out of 10"
+    return f"about {tenths} {'time' if tenths == 1 else 'times'} out of 10"
+
 
 def money(amount: int | float) -> str:
     return f"${amount:,.0f}"

@@ -129,7 +129,7 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
   - `e2_pilot_orders.csv` and `e2_pilot_surplus.png`: FCFS surplus for each random order, plotted against the DGS value.
   - `e2_pilot_listings.csv`: whether each listing was rented and contested, its number of competitors, and its price lift over posted rent for contested listings only. An uncontested price equals the floor, so posted rent plus its lift would reveal the floor; that cell is left blank.
   - `e2_pilot_responses.csv`: completion times and Likert ratings next to the respondent's own gain under DGS and under FCFS in submission order, without respondent IDs. This lets E2 check whether ratings simply track who personally did better.
-- **Why:** `results/` is committed to a public repository. Aggregates are fine there; pseudonymous IDs and private floors are not.
+- **Why:** `results/` is committed to the repository, which is pushed to GitHub (a private repository for now) and could be shared or made public later. Aggregates are fine there; pseudonymous IDs and private floors are not.
 - **Traces to:** D-09 privacy.
 
 ### D-17 One participant at a time on a shared laptop; admin in a separate tab — *decided 2026-10-27*
@@ -256,3 +256,50 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
   Today the text as a whole scores about grade 1.
 - **Why:** FINAL_PLAN.md §6 C2 asks for grade 7 or below and a test that keeps it from drifting. The formula is rough on single short strings, so the grade-7 target applies to the whole set, with a looser per-string cap to catch outliers.
 - **Traces to:** FINAL_PLAN.md §6 C2; D-22.
+
+### D-26 Analysis ready before the data: a round-2 summary step and a rent-survey calibration script — *decided 2026-11-13*
+- **What:**
+  - `python -m analysis.run_all --only r2` (`analysis/round2.py`) reads the round-2 answers from the app's database and writes:
+    - `results/r2_comprehension.csv`: right answers per question, for everyone and for each side;
+    - `r2_ratings.csv`: every 1–5 and 1–7 item per side, with n, mean, median and the count at each point;
+    - `r2_umux.csv`: UMUX-Lite per side, as 0–100 and as the SUS-equivalent `0.65 × UMUX-Lite + 22.9` (Lewis, Utesch & Maher 2013), next to round 1's 3.5/5;
+    - `r2_fairness_vs_gain.csv` and `.png`: for people who needed a place, their fairness ratings and right/wrong answers against their own gain under ClearSublet minus GroupMe.
+  - The step is skipped until someone has answered. It never writes respondent ids, floors or open text. The fairness-vs-gain rows are sorted by gain, so they can't be matched back to submission order.
+  - `python -m data.calibrate_rents <csv>` reads the rent survey's Google Form export. It finds columns by the question wording in `surveys/rent_survey.md`, keeps UIUC students only, and drops rents outside $100–$5,000. It writes aggregates to `results/rent_survey_summary.csv` and prints suggested `RENT_MEDIAN` (median, rounded to $25) and `RENT_SPREAD` (standard deviation of log rent) for `data/synthetic.py`.
+  - It never edits `synthetic.py`: changing the rent model changes every synthetic number in the report, so that stays a deliberate step, recorded under D-13.
+- **Why:** The author wants the trials out as soon as possible, and FINAL_PLAN.md §5 B4 and §4 A2 say what to compute once data comes back. Having the code and tests ready means real answers turn into report tables in one command. Both are tested on made-up rows that exist only inside `tests/`; no participant, rating or rent was invented.
+- **Traces to:** the grader's round-2 note; FINAL_PLAN.md §4 A2 and §5 B4; D-13, D-16, D-24.
+
+### D-27 Round 2 on the demo batch: synthetic demand for listed places, and GroupMe over random reply orders — *decided 2026-11-14*
+- **Problems found by rehearsing a round-2 session:**
+  1. A place listed during a session was valued by nobody in the demo batch: the 12 synthetic subletters had answered before it existed. Someone leaving their place would almost always see "did not get rented", so the sublessor side of round 2 could never show the case the grader asked about: a place wanted by several people and priced above its listed rent.
+  2. Each person's GroupMe comparison used the submission order. In the demo batch a real participant always comes after the 12 synthetic subletters, so the comparison nearly always said "you would not have gotten a place". That makes GroupMe look worse than it is and could inflate fairness ratings. The report's own threats to validity already say that in lab sessions "submission order follows the schedule, not a race to reply, so the random-order FCFS distribution is the main baseline".
+- **What:**
+  - **Synthetic demand.** When someone lists a place in a batch that holds the synthetic subletters, each of them also says what they'd pay for it (`storage.add_synthetic_demand`, `data.synthetic.value_for_new_listing`). The model is the demo batch's own (D-13): listed rent × the subletter's overall willingness × a fresh taste factor, and 0 if the dates overlap by less than 30 days. Willingness isn't stored, so it is estimated from the subletter's existing values. The draw is seeded by the two ids, so it is reproducible.
+    - Only synthetic rows (ids S1, S2, …) are changed, and only by adding a value for the new place; an existing value is never replaced. Real participants' answers are never touched, and a batch without synthetic subletters is left alone.
+    - With the demo batch, 8 of the 12 synthetic subletters' dates fit a May 15 to August 15 place.
+  - **GroupMe over random reply orders.** The Results page now says, for example: "With GroupMe, the first person to reply gets the place. We tried 1,000 different reply orders. You got a place about 4 times out of 10. Most often it was Place 3 for $725 a month." For someone leaving a place: "Your place got rented about 9 times out of 10, always for its listed rent of $700 a month." The orders are the seeded 1,000 already used for the group numbers (D-06).
+    - The GroupMe card in "How did the whole group do?" now shows averages over those orders.
+    - The admin view keeps the submission order and the order switch.
+  - **Guards so demo and real data never mix.**
+    - `--only e2` refuses a database that holds the synthetic subletters, so they are never reported as the real pilot.
+    - The admin page won't import `data/listings.csv` into the demo batch.
+    - The session script now says to run round 2 on the demo batch, summarize it with `--only r2`, then archive it before the real valuation survey.
+- **Why:** Round 2 has to test whether people understand and accept the prices, and that only works if both sides see a fair picture. Sublessors need to see demand for their place. Subletters need a GroupMe comparison that isn't stacked against GroupMe by their place in the queue.
+- **Unchanged:** the mechanism, the 1,000-order distribution and the admin's per-person tables. Real batches get no synthetic demand.
+- **Traces to:** the grader's round-2 note (sublessors gain most); D-06 (FCFS baseline), D-13 (synthetic model), D-19 (demo batch); the report's threats to validity.
+
+### D-28 Store what each person was shown, and time each step — *decided 2026-11-14*
+- **What:**
+  - **The shown outcome.** With the round-2 answers, the app stores what the Results page showed that person: their place and its rent, their gain (renters), the share of random reply orders in which GroupMe gave them a place (or rented their place), their mean GroupMe gain (renters), and how many people were in the batch then (`shown_*` columns).
+    - `analysis/round2.py` compares fairness ratings with these gains, ClearSublet minus the GroupMe mean. A row saved without them falls back to the final batch.
+    - `shown_rent` can equal a private floor, so it is in `storage.NOT_FOR_RESULTS` with the ids. `run_all` drops those columns before writing any `results/` file.
+  - **Times.**
+    - Seconds on each wizard step (dates, each place, the check screen) as `step_seconds_json`.
+    - Seconds on the listing form for people leaving a place, stored as their `seconds_to_complete`, which was empty before.
+    - Seconds from first seeing the results to saving the answers (`results_seconds`).
+    - `--only r2` adds `results/r2_times.csv`: median minutes per side for the whole valuation or listing, the results page, and each kind of step.
+- **Why:**
+  - In a session, later people change the batch, so an earlier person's outcome can change after they rated it. Ratings must be compared with what the person saw.
+  - The session protocol asks where people hesitate (FINAL_PLAN.md §5 B2), and the evaluation table has a completion-time target. Per-step times locate the slow screens, and sublessors' time was not recorded at all.
+- **Traces to:** FINAL_PLAN.md §5 B2 and B4; D-16 (no floors or ids in results/); D-24.

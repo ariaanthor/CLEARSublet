@@ -5,6 +5,9 @@ Answers live in session_state under need_start / need_end / v_<id> / ni_<id>. Th
 separate w_ keys, because Streamlit forgets a widget's value once it leaves the screen; copying it
 back every run means going Back or tapping Change never loses an answer. Amount boxes start blank
 for everyone (D-07): no posted rent, quick-pick amounts or other people's numbers are suggested.
+
+The seconds spent on each step (dates, each place, the check screen) are added up as the person
+moves between steps and stored with the answers (D-28), to show where people slow down.
 """
 
 import time
@@ -25,7 +28,16 @@ ss.setdefault("need_end", config.SUMMER_END)
 ss.setdefault("wiz_step", "dates")  # "dates", a listing id, or "review"
 
 
+def clock_step() -> None:
+    """Add the time since the current step was shown to that step's total."""
+    now = time.time()
+    times = ss.setdefault("wiz_times", {})
+    times[ss.wiz_step] = times.get(ss.wiz_step, 0.0) + now - ss.get("wiz_t0", now)
+    ss.wiz_t0 = now
+
+
 def go(step: str) -> None:
+    clock_step()
     ss.wiz_step, ss.wiz_error = step, False
     st.rerun()
 
@@ -60,7 +72,7 @@ if not listings:
     st.stop()
 
 if ss.get("started_at") is None:
-    ss.started_at = time.time()
+    ss.started_at = ss.wiz_t0 = time.time()
 
 probe = Market(listings, [])
 
@@ -184,8 +196,9 @@ else:
             go(missing[0].id)
         values = {l.id: (ss.get(f"v_{l.id}") or 0) if l.id in fit_ids and not ss.get(f"ni_{l.id}") else 0
                   for l in listings}
+        clock_step()
         if storage.save_response(Buyer(respondent_id, ss.need_start, ss.need_end, values),
-                                 seconds_to_complete=time.time() - ss.started_at):
+                                 seconds_to_complete=time.time() - ss.started_at, step_seconds=ss.wiz_times):
             ss.submitted = True
             if storage.results_open():
                 st.switch_page("views/results.py")

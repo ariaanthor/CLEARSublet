@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from clearsublet.market import Market
-from data.synthetic import edge_density, generate
+from data.synthetic import edge_density, generate, value_for_new_listing
 
 
 def test_same_seed_same_market():
@@ -27,3 +27,22 @@ def test_incompatible_listings_are_valued_at_zero():
         for l in m.listings:
             if not m.compatible(b, l):
                 assert b.values[l.id] == 0
+
+
+def test_value_for_a_listing_added_later_follows_the_synthetic_model():
+    from dataclasses import replace
+    from datetime import date
+
+    from clearsublet.market import Buyer, Listing
+
+    summer = (date(2027, 5, 15), date(2027, 8, 15))
+    known = [Listing("L1", "a", *summer, 800, 600), Listing("L2", "b", *summer, 1000, 750)]
+    keen = Buyer("S1", *summer, {"L1": 960, "L2": 1200})  # values 1.2 x posted rent: willingness 1.2
+    new = Listing("L3", "c", *summer, 900, 675)
+    v = value_for_new_listing(keen, new, known)
+    assert v == value_for_new_listing(keen, new, known)  # reproducible
+    assert 0.5 * 1.2 * 900 < v < 2.0 * 1.2 * 900  # willingness times a taste factor around 1
+    # Same buyer and listing ids, double the posted rent: double the value (rounding aside).
+    assert abs(value_for_new_listing(keen, replace(new, posted_rent=1800), known) - 2 * v) <= 1
+    autumn = Listing("L4", "d", date(2027, 9, 1), date(2027, 12, 1), 900, 675)
+    assert value_for_new_listing(keen, autumn, known) == 0  # dates don't overlap: valued at 0

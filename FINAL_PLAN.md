@@ -31,7 +31,7 @@ Written 2026-11-13 for whoever picks this up next, human or agent. Read this fil
 - **Floors stay private** (an uncontested price equals the floor; see D-15).
 - Every design change gets a `DECISIONS.md` entry, and every feedback round gets a `FEEDBACK.md` entry linking to the decisions it caused.
 - Run `pytest` after every change, and rerun `python report/screenshots.py` when the UI changes.
-- Commit only when the user asks. End commit messages with the attribution line in use (`Co-Authored-By: ...`). The repo has no remote, so don't push.
+- Commit only when the user asks. End commit messages with the attribution line in use (`Co-Authored-By: ...`). The author pushes `master` to the private GitHub repository (`origin`) themselves; agents don't push.
 
 ---
 
@@ -105,7 +105,7 @@ Build this **into the app's Results page** in place of the current two radio but
 ### B4. What to analyze
 - Comprehension score per question. Success: most participants answer 1–3 correctly. Questions people miss show which explanations need rewriting.
 - **Outcome vs. procedural fairness,** split by role. Do subletters rate the *procedure* fair even when their *outcome* is no better? Do sublessors rate it fairer?
-- **Ratings vs. own gain:** for each respondent, compare their fairness rating with `dgs_gain − fcfs_gain_submission_order`. With so few people, describe the pattern (a scatter or a small table); don't run significance tests.
+- **Ratings vs. own gain:** for each respondent, compare their fairness rating with `dgs_gain − fcfs_gain_submission_order`. With so few people, describe the pattern (a scatter or a small table); don't run significance tests. *(Changed by D-27/D-28: the comparison uses the gains each person was shown, with GroupMe as the mean over random reply orders. In the demo batch a participant always comes after the synthetic subletters, so the submission order is stacked against GroupMe. `python -m analysis.run_all --only r2` computes it.)*
 - **Usability** against round 1's 3.5, or as a UMUX-Lite/SUS score.
 - Each finding leads to a design change (D-21, D-22, …) or a stated reason for no change.
 
