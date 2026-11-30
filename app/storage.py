@@ -287,6 +287,46 @@ def load_demo_batch(seed: int = config.SEED) -> tuple[int, int]:
     return len(listings), len(buyers)
 
 
+EXAMPLE_ID = re.compile(r"X\d+")  # made-up example renters added to a real batch (D-30)
+
+
+def example_renters() -> list[Buyer]:
+    """The made-up example renters (X1, X2, ...) in this batch."""
+    return [b for b in get_buyers() if EXAMPLE_ID.fullmatch(b.id)]
+
+
+def add_example_renters(n: int = 30, seed: int = config.SEED) -> int:
+    """Add n made-up example renters (ids X1..Xn) to the current batch's listings (D-30).
+
+    They take part in the results like everyone else, so they change real participants' prices and
+    places; E2 leaves them out (analysis/run_all.py). Refused on an empty batch, in the demo batch
+    (which already has synthetic subletters), and if the batch already has example renters.
+    Returns how many were added.
+    """
+    from data.synthetic import example_buyers
+
+    listings = get_listings()
+    if not listings:
+        raise ValueError("load the listings first")
+    if synthetic_subletters():
+        raise ValueError("the demo batch already has synthetic subletters")
+    if example_renters():
+        raise ValueError("this batch already has example renters")
+    buyers = example_buyers(listings, n, seed=seed)
+    for b in buyers:
+        save_response(b, None)
+    return len(buyers)
+
+
+def remove_example_renters() -> int:
+    """Delete the example renters' rows; real rows are untouched. Returns how many were removed."""
+    with connect() as conn:
+        ids = [r[0] for r in conn.execute("SELECT respondent_id FROM responses")]
+        gone = [i for i in ids if EXAMPLE_ID.fullmatch(i)]
+        conn.executemany("DELETE FROM responses WHERE respondent_id = ?", [(i,) for i in gone])
+    return len(gone)
+
+
 def archive_batch() -> str | None:
     """Rename the batch database so the app starts empty. Returns the archive's file name, or None."""
     if not config.DB_PATH.exists():

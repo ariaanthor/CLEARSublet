@@ -77,13 +77,18 @@ def _e2_from_db(prefix: str, title: str, quick: bool) -> None:
     """E2 on whatever batch is in the app's database (config.DB_PATH); writes results/<prefix>_*."""
     from app import storage  # imported here so the other steps never create the database
 
-    listings, buyers = storage.get_listings(), storage.get_buyers()
+    listings, everyone = storage.get_listings(), storage.get_buyers()
+    # Made-up example renters (D-30) are shown to participants but never analyzed as real responses.
+    buyers = [b for b in everyone if not storage.EXAMPLE_ID.fullmatch(b.id)]
+    if len(buyers) < len(everyone):
+        print(f"left out {len(everyone) - len(buyers)} example renters (X1, X2, ...); E2 uses real respondents only")
     if not listings or not buyers:
         print(f"skipped: {len(listings)} listings, {len(buyers)} responses")
         return
     market = Market(listings, buyers)
     out = E.e2_pilot(market, [b.id for b in buyers], n_orders=100 if quick else config.FCFS_ORDERS)
     meta = pd.DataFrame(storage.get_response_meta())
+    meta = meta[~meta.respondent_id.str.fullmatch(storage.EXAMPLE_ID.pattern)]
     # Ratings and round-2 answers next to each respondent's own gains, so E2 can check whether ratings
     # track personal benefit. People who listed a place (role 'sublessor') keep their answers but get no
     # gain here: price minus their floor next to the listing prices could give the floor away (D-16).

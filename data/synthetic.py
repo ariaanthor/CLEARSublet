@@ -79,6 +79,34 @@ def value_for_new_listing(buyer: Buyer, listing: Listing, known: list[Listing], 
     return int(round(listing.posted_rent * budget * rng.lognormal(0, value_spread)))
 
 
+EXAMPLE_SEASON_DAYS = 30  # example renters' windows start within this many days of the earliest listing
+
+
+def example_buyers(listings: list[Listing], n: int = 30, value_spread: float = 0.2, buyer_spread: float = 0.1,
+                   seed: int = config.SEED) -> list[Buyer]:
+    """Made-up example renters (ids X1..Xn) for a real batch, so people can see an outcome with many renters (D-30).
+
+    Same value model as generate(): posted rent x the renter's overall willingness x a per-place taste,
+    and 0 for a place whose dates overlap theirs by less than MIN_OVERLAP_DAYS. Windows start within
+    EXAMPLE_SEASON_DAYS of the earliest listing and last BUYER_DAYS, so most renters fit most places.
+    """
+    if not listings:
+        raise ValueError("example renters need at least one listing")
+    rng = np.random.default_rng([seed, n])
+    first = min(l.start for l in listings)
+    buyers = []
+    for i in range(n):
+        start = first + timedelta(days=int(rng.uniform(0, EXAMPLE_SEASON_DAYS)))
+        end = start + timedelta(days=int(rng.integers(BUYER_DAYS[0], BUYER_DAYS[1] + 1)))
+        budget = rng.lognormal(0, buyer_spread)
+        tastes = rng.lognormal(0, value_spread, size=len(listings))
+        values = {l.id: int(round(l.posted_rent * budget * t))
+                  if overlap_days(start, end, l.start, l.end) >= config.MIN_OVERLAP_DAYS else 0
+                  for l, t in zip(listings, tastes)}
+        buyers.append(Buyer(f"X{i + 1}", start, end, values))
+    return buyers
+
+
 def edge_density(market: Market) -> float:
     pairs = len(market.buyers) * len(market.listings)
     return len(market.edges()) / pairs if pairs else 0.0

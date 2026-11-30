@@ -46,3 +46,18 @@ def test_value_for_a_listing_added_later_follows_the_synthetic_model():
     assert abs(value_for_new_listing(keen, replace(new, posted_rent=1800), known) - 2 * v) <= 1
     autumn = Listing("L4", "d", date(2027, 9, 1), date(2027, 12, 1), 900, 675)
     assert value_for_new_listing(keen, autumn, known) == 0  # dates don't overlap: valued at 0
+
+
+def test_example_buyers_follow_the_value_model_and_are_reproducible():
+    from datetime import date
+
+    from clearsublet.market import Listing
+    from data.synthetic import example_buyers
+
+    summer = Listing("L1", "summer", date(2027, 5, 15), date(2027, 7, 31), 800, 600)
+    winter = Listing("L2", "winter", date(2027, 12, 1), date(2028, 1, 31), 800, 600)
+    a = example_buyers([summer, winter], 30)
+    assert [b.id for b in a] == [f"X{i}" for i in range(1, 31)]
+    assert all(b.values["L2"] == 0 for b in a)  # dates never fit
+    assert all(b.values["L1"] > 0 for b in a)  # every window starts within 30 days, so it fits
+    assert [b.values for b in a] == [b.values for b in example_buyers([summer, winter], 30)]

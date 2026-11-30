@@ -333,3 +333,59 @@ def test_e2_refuses_the_demo_batch_and_results_never_get_ids_or_floor_rents(tmp_
     df = pd.DataFrame([{"respondent_id": "R-a", "listing_id": "L1", "shown_listing": "L1", "shown_rent": 600,
                         "fair_outcome": 4}])
     assert list(RA.for_results(df).columns) == ["fair_outcome"]
+
+
+# ---- example renters (D-30) --------------------------------------------------------------------
+
+def _real_batch():
+    storage.save_listing(Listing("L1", "real one", *SUMMER, 800, 600))
+    storage.save_listing(Listing("L2", "real two", *SUMMER, 1000, 750))
+    storage.save_response(Buyer("R-a", *SUMMER, {"L1": 900, "L2": 0}), 60.0)
+
+
+def test_example_renters_join_a_real_batch_and_come_out_cleanly():
+    with pytest.raises(ValueError):
+        storage.add_example_renters()  # no listings yet
+    _real_batch()
+    assert storage.add_example_renters(30) == 30
+    ids = [b.id for b in storage.get_buyers()]
+    assert ids[0] == "R-a" and ids[1:] == [f"X{i}" for i in range(1, 31)]
+    assert all(set(b.values) == {"L1", "L2"} for b in storage.example_renters())
+    with pytest.raises(ValueError):
+        storage.add_example_renters()  # never twice
+    assert storage.remove_example_renters() == 30
+    assert [b.id for b in storage.get_buyers()] == ["R-a"]
+
+
+def test_example_renters_are_refused_in_the_demo_batch():
+    storage.load_demo_batch()
+    with pytest.raises(ValueError):
+        storage.add_example_renters()
+
+
+def test_e2_leaves_out_example_renters(tmp_path, monkeypatch, capsys):
+    import pandas as pd
+
+    from analysis import run_all as RA
+
+    monkeypatch.setattr(RA, "OUT", tmp_path / "results")
+    (tmp_path / "results").mkdir()
+    _real_batch()
+    storage.add_example_renters(30)
+    RA.run_e2(quick=True)
+    assert "left out 30 example renters" in capsys.readouterr().out
+    responses = pd.read_csv(tmp_path / "results" / "e2_pilot_responses.csv")
+    assert len(responses) == 1
+
+
+def test_admin_adds_example_renters_and_results_still_render():
+    _real_batch()
+    at = _app()
+    at.session_state.admin = True
+    at.switch_page("views/admin.py").run()
+    _click(at, "Add example renters")
+    assert not at.exception
+    assert len(storage.example_renters()) == 30
+    at.switch_page("views/results.py").run()
+    assert not at.exception
+    assert "example" not in _texts(at).lower()  # not marked on screen (D-30)

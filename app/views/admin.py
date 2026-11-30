@@ -53,6 +53,25 @@ if listings:
 else:
     st.caption("No listings yet.")
 
+st.subheader("Example renters")
+examples = storage.example_renters()
+st.caption("Made-up renters (ids X1, X2, …) from the synthetic model (D-13, D-30), so participants can see how "
+           "prices work when many people want the same places. They count in the results like real people and "
+           "are not marked on participant screens, so they change real participants' prices and places. "
+           "E2 leaves them out and analyzes real respondents only.")
+if examples:
+    st.write(f"This batch has **{len(examples)}** example renters.")
+    if st.button("Remove the example renters"):
+        st.success(f"Removed {storage.remove_example_renters()} example renters.")
+        st.rerun()
+else:
+    n_examples = st.number_input("How many example renters", min_value=1, max_value=100, value=30, step=1)
+    if st.button("Add example renters", disabled=not listings or demo,
+                 help="Load the listings first." if not listings else
+                      "The demo batch already has synthetic subletters." if demo else None):
+        st.success(f"Added {storage.add_example_renters(int(n_examples))} example renters.")
+        st.rerun()
+
 st.subheader("Responses")
 meta = storage.get_response_meta()
 st.write(f"{len(meta)} rows ({sum(m['role'] == 'sublessor' for m in meta)} from people who listed a place), "

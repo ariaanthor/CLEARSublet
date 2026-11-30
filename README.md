@@ -45,7 +45,7 @@ App:
 streamlit run app/streamlit_app.py
 ```
 
-Participants use the tab that opens (http://localhost:8501). It starts on a screen that asks which side they are on and has no menu (D-22). Open a second tab at http://localhost:8501/?admin=1 for the Admin page: import `data/listings.csv`, open or close Results, see responses and round-2 answers, and archive practice runs. To start the next participant, tap **Start the next person** on the participant's last screen, or reload the participant tab.
+Participants use the tab that opens (http://localhost:8501). It starts on a screen that asks which side they are on and has no menu (D-22). Open a second tab at http://localhost:8501/?admin=1 for the Admin page: import `data/listings.csv`, open or close Results, see responses and round-2 answers, add or remove made-up example renters (D-30), and archive practice runs. To start the next participant, tap **Start the next person** on the participant's last screen, or reload the participant tab.
 
 Analysis (writes figures and CSVs to `results/`; the full run takes several minutes):
 
@@ -53,7 +53,7 @@ Analysis (writes figures and CSVs to `results/`; the full run takes several minu
 python -m analysis.run_all
 ```
 
-Add `--quick` for a fast pipeline check, or `--only e1 e2s e3 e4 figures` to run selected steps. `e2s` is the simulated pilot (E2 on synthetic pilot-sized batches, D-19); `e2` runs on the real pilot database once it exists. `r2` summarizes the round-2 questions (comprehension, fairness, UMUX-Lite, fairness against the gains each person was shown, and time per step) into `results/r2_*`, once anyone has answered them (D-26, D-28). `e2` refuses a database that holds the synthetic demo batch (D-27).
+Add `--quick` for a fast pipeline check, or `--only e1 e2s e3 e4 figures` to run selected steps. `e2s` is the simulated pilot (E2 on synthetic pilot-sized batches, D-19); `e2` runs on the real pilot database once it exists. `r2` summarizes the round-2 questions (comprehension, fairness, UMUX-Lite, fairness against the gains each person was shown, and time per step) into `results/r2_*`, once anyone has answered them (D-26, D-28). `e2` refuses a database that holds the synthetic demo batch (D-27), and leaves out example renters (ids `X1`, `X2`, …, D-30).
 
 Rent survey (after downloading the Google Form's CSV into `data/responses/`):
 

@@ -313,3 +313,13 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
   - Landlord asks around Green St run about $1,175 (median); sublets in the same area run about $890.
 - **Not used for:** `data/listings.csv` or the valuation batch. Most of these are spring+summer or full-year takeovers, and their sublessors have not agreed to take part. The placeholders in `synthetic.py` and `config.py` are unchanged. The scan supports them, but the rent survey (D-26) is still the planned calibration source.
 - **Traces to:** FINAL_PLAN.md §4 A1–A2; D-05 (75% floor placeholder); D-13 (synthetic rent model).
+
+### D-30 Made-up example renters in the real batch, left out of E2 — *decided 2026-11-30*
+- **What:**
+  - The author asked for 30 synthetic sample responses, mixed in with the real valuations, so participants can see how the outcome looks with many renters.
+  - Admin → *Example renters* adds n made-up renters (default 30, ids `X1`…`Xn`) to the current batch, and can remove them again. `storage.add_example_renters` builds them from the D-13 value model (`data.synthetic.example_buyers`). Each window starts within 30 days of the earliest listing, so most renters fit most places.
+  - Participant screens do not mark them. The author checked with the course professor, who said using synthetic data with the real data is fine (2026-11-30). They are marked only in the admin tab and the database.
+  - E2 leaves the example renters out: it rebuilds the market from real respondents only and prints how many it dropped. Round-2 answers are still compared with what each person was shown, which includes the examples (D-28).
+  - Refused on an empty batch, in the demo batch, and when examples are already there.
+- **Trade-off (author's choice, made knowing it):** the examples bid against real participants and change their prices and places. With 30 examples on the 8 draft places, every price ends 22–49% above the listed rent, and a real renter needs to bid more than that to get a place. The report must say the examples were present, and use E2's real-only numbers.
+- **Traces to:** the author's request and the professor's OK (2026-11-30); D-13 (value model); D-16 (E2 on real responses); D-27 (synthetic subletters in the demo batch); D-28.
