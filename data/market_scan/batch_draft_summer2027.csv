@@ -1,0 +1,9 @@
+id,name,start,end,posted_rent,floor
+L1,"Room in 4BR at The Rive on Green St, shared bath, furnished",2027-05-15,2027-07-24,825,
+L2,"Room in 4BR at The Dean on Green St, private bath, furnished",2027-05-15,2027-07-31,950,
+L3,"Studio on Healey St, one block from Green St",2027-05-15,2027-07-31,1275,
+L4,"Room in shared unit on Stoughton St, near the Engineering Quad",2027-05-15,2027-07-31,780,
+L5,"Whole 1BR at Latitude on University Ave, furnished, near ECE",2027-05-15,2027-07-31,1100,
+L6,"Room in 3BR on Chalmers St, private bath, furnished",2027-05-15,2027-08-05,1000,
+L7,"Room in 4BR at The Station on Fifth St, private bath, utilities included",2027-05-15,2027-08-01,800,
+L8,"Room in 4BR at Campus Circle in Urbana, private bath",2027-05-15,2027-07-31,750,

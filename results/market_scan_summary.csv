@@ -1,0 +1,15 @@
+group,n,median,q1,q3,min,max,log_sd
+sublet: all,41,883.0,750.0,1025.0,300.0,1540.0,0.332
+"sublet: open, covers summer 2027",29,950.0,825.0,1100.0,525.0,1540.0,0.248
+sublet: room in shared unit,25,800.0,650.0,895.0,300.0,1040.0,0.285
+sublet: whole unit (studio/1BR+),11,1100.0,1012.5,1255.0,550.0,1540.0,0.268
+sublet area: Campustown south,10,850.0,812.25,970.75,550.0,1195.0,0.205
+sublet area: Engineering north,9,900.0,895.0,1100.0,583.0,1540.0,0.279
+sublet area: Green St corridor,10,887.5,687.5,1081.25,525.0,1275.0,0.303
+sublet area: Urbana,6,539.5,458.75,711.0,300.0,1000.0,0.42
+sublet area: West of First St,6,987.5,859.25,1182.5,750.0,1395.0,0.235
+lease asking (verified): all,18,1212.5,1008.75,1443.75,845.0,1700.0,0.223
+lease asking area: Campustown south,3,1300.0,1225.0,1475.0,1150.0,1650.0,0.184
+lease asking area: Green St corridor,13,1175.0,995.0,1425.0,900.0,1700.0,0.219
+lease asking area: West of First St,2,1147.5,996.25,1298.75,845.0,1450.0,0.382
+sublet rent / lease rent (both posted),7,0.748,0.729,0.761,0.5,0.807,

@@ -303,3 +303,13 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
   - In a session, later people change the batch, so an earlier person's outcome can change after they rated it. Ratings must be compared with what the person saw.
   - The session protocol asks where people hesitate (FINAL_PLAN.md §5 B2), and the evaluation table has a completion-time target. Per-step times locate the slow screens, and sublessors' time was not recorded at all.
 - **Traces to:** FINAL_PLAN.md §5 B2 and B4; D-16 (no floors or ids in results/); D-24.
+
+### D-29 A public listing scan for rent calibration, kept apart from the study listings — *decided 2026-11-30*
+- **What:** `data/market_scan/listings_2026-11-30.csv` holds 59 rows read on 2026-11-30 from public pages: the Illinois Abroad Housing Board, Green St Realty's sublease page, illini2illini.app, uiucsublease.xyz, JSM, and a RentCafe Campustown search. Of these, 41 are sublets (29 still open and covering summer 2027) and 24 are landlord asking rents (6 of them only from search snippets, marked `verified = N`). Each row keeps its source URL. Locations are at the block or building level, and there are no names or contact details. `python -m analysis.market_scan` writes `results/market_scan_summary.csv`.
+- **Findings, on asking prices, not accepted ones:**
+  - Room sublets: median $800, the same as `RENT_MEDIAN`.
+  - Open summer-2027 sublets: log-spread 0.25, the same as `RENT_SPREAD`.
+  - In the 7 posts that give both, the sublet ask is about 75% of the lease rent (IQR 0.73–0.76).
+  - Landlord asks around Green St run about $1,175 (median); sublets in the same area run about $890.
+- **Not used for:** `data/listings.csv` or the valuation batch. Most of these are spring+summer or full-year takeovers, and their sublessors have not agreed to take part. The placeholders in `synthetic.py` and `config.py` are unchanged. The scan supports them, but the rent survey (D-26) is still the planned calibration source.
+- **Traces to:** FINAL_PLAN.md §4 A1–A2; D-05 (75% floor placeholder); D-13 (synthetic rent model).
