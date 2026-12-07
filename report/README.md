@@ -27,7 +27,7 @@ This writes `main.pdf` next to `main.tex`; the PDF is git-ignored. Tectonic runs
 
 ## Screenshots (Figure 1)
 
-`python report/screenshots.py` (from the repo root) rebuilds `figures/screen_list.png`, `screen_value.png` and `screen_results.png`. It starts the app on a synthetic demo batch in a temporary database, so your real batch is never touched, and drives the installed Microsoft Edge through Playwright (`pip install playwright`; no browser download needed). The caption says the screens show a synthetic batch; retake them, or keep that wording, once real listings are in.
+`figures/screen_list.png`, `screen_value.png` and `screen_results.png` are committed images; the script that generated them was removed along with the synthetic generator.
 
 ## Layout
 

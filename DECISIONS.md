@@ -323,3 +323,10 @@ Each entry records what was decided, why, and what it traces to: **Problem**, **
   - Refused on an empty batch, in the demo batch, and when examples are already there.
 - **Trade-off (author's choice, made knowing it):** the examples bid against real participants and change their prices and places. With 30 examples on the 8 draft places, every price ends 22–49% above the listed rent, and a real renter needs to bid more than that to get a place. The report must say the examples were present, and use E2's real-only numbers.
 - **Traces to:** the author's request and the professor's OK (2026-11-30); D-13 (value model); D-16 (E2 on real responses); D-27 (synthetic subletters in the demo batch); D-28.
+
+### D-31 Synthetic generator code removed — *decided 2026-12-01*
+- **What:**
+  - The author asked for the synthetic response generator code to be removed. Deleted: `data/synthetic.py`, `tests/test_synthetic.py`, `report/screenshots.py`; the demo batch, synthetic demand and *Add example renters* in the app (`storage.load_demo_batch`, `add_synthetic_demand`, `add_example_renters`); and the experiments that drew markets from the generator (E1, simulated E2 `e2s`, E3, E4, and the synthetic constricted-set figure) in `analysis/`.
+  - Kept as data: the 30 example renters `X1`…`X30` already in the batch database (unchanged), every `results/*_synthetic*` file, and the screenshots in `report/figures/`. E2 now counts the example renters like every other respondent, at the author's request, which replaces D-30's rule of leaving them out. The app can no longer delete them: `storage.remove_example_renters` and its Admin button were removed too, so they stay in the batch on purpose (approved by the professor).
+  - Tests that used the generator now use hand-written batches or `tests/conftest.random_market`.
+- **Consequence:** the synthetic results can no longer be regenerated from this repo. Earlier entries (D-13, D-19, D-27, D-30) describe code that is gone.

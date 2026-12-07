@@ -12,13 +12,9 @@ One row per real UIUC sublease listing taken from sublet channel history. Paraph
 | `posted_rent` | integer $/month | The rent as posted |
 | `floor` | integer $/month or blank | If blank, the loader uses `round(0.75 * posted_rent)`, an arbitrary placeholder (see `clearsublet/config.py`, D-05) |
 
-## `synthetic.py`
-
-Generates synthetic markets for the experiments. Every output from it is labeled `synthetic` in file names and plot titles.
-
 ## `calibrate_rents.py`
 
-`python -m data.calibrate_rents data/responses/rent_survey.csv` reads the rent survey's Google Form export (`surveys/rent_survey.md`) and writes aggregates only to `results/rent_survey_summary.csv`: rent median and quartiles, the log-rent spread, and the share of each answer to the housing and subletting questions. It prints suggested `RENT_MEDIAN` and `RENT_SPREAD` values but never edits `synthetic.py` (D-26). Keep the CSV itself in `responses/`.
+`python -m data.calibrate_rents data/responses/rent_survey.csv` reads the rent survey's Google Form export (`surveys/rent_survey.md`) and writes aggregates only to `results/rent_survey_summary.csv`: rent median and quartiles, the log-rent spread, and the share of each answer to the housing and subletting questions. It prints the fitted rent median and log-rent spread (D-26). Keep the CSV itself in `responses/`.
 
 ## `market_scan/`
 

@@ -1,0 +1,487 @@
+%% ClearSublet: CS 470 final report (ACM CHI style, two-column sigconf). DRAFT.
+%% Built from main.tex (the midterm report). Compile like main.tex: `tectonic final.tex` in this folder.
+%% Figures load from ../results/ (or copy them into figures/).
+%% \todo{...} prints red placeholder text. Every \todo marks a number or fact that needs real data
+%% (round 2, the valuation survey) or the author's confirmation; nothing behind a \todo was invented.
+\documentclass[sigconf,nonacm]{acmart}
+
+\usepackage{subcaption}
+\usepackage[ruled,vlined]{algorithm2e}
+\usepackage{tabularx}
+
+\graphicspath{{../results/}{figures/}}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\emergencystretch}{1em}
+\newcommand{\nodot}[1]{}
+
+\begin{document}
+
+\title{ClearSublet: Market-Clearing Prices for College Sublease Allocation}
+\subtitle{CS 470 Final Report}
+
+\author{Ariaan Ghatate}
+\affiliation{%
+  \institution{University of Illinois Urbana-Champaign}
+  \city{Urbana}
+  \state{Illinois}
+  \country{USA}}
+
+\begin{abstract}
+Students who sublet over the summer post one message across GroupMe and Discord and give the place to whoever replies first, regardless of who values it most.
+ClearSublet replaces this first-come-first-served (FCFS) process with the bipartite matching market of Easley and Kleinberg~\cite{easley2010networks}: places and renters are linked when their dates overlap, and the Demange--Gale--Sotomayor (DGS) ascending auction~\cite{demange1986multi} computes market-clearing prices and an assignment.
+I built a market engine that lands exactly on the minimum clearing prices (equal to VCG prices) on 500 of 500 test markets, and a plain-language web app, redesigned twice from user feedback, that a person can finish in a few minutes.
+In simulation FCFS loses 9--26\% of achievable surplus, more as competition grows.
+On a batch of 8 summer-2027 places drawn from public UIUC sublet posts and 30 synthetic renters, FCFS loses 33\% of surplus, but nearly all of the gain goes to the people leaving their places and 26 of 30 renters expect less than under GroupMe.
+In round 2, ten students read a worked example; 67--78\% of those who answered got each comprehension question right, but they rated prices above the listed rent only 3 of 5 for fairness.
+\end{abstract}
+
+\keywords{matching markets, ascending auctions, housing allocation, market design}
+
+\maketitle
+
+%% ---------------------------------------------------------------------------
+\section{Introduction}
+
+Students who leave campus for the summer often sublet their place, and finding someone is an afterthought: they post the same message to every GroupMe, Discord, and Facebook group they can find and take whoever replies first.
+People leaving may under-price out of urgency, renters cannot compare offers, and the place goes to the fastest responder rather than the person who values it most.
+The decision recurs every year and involves months of rent, yet existing student sublease tools~\cite{homey2026,subleasier2025,sublettingu2026,subleaseiv2025} only make listings easier to find and trust; none decides who gets a place or at what price.
+
+\textbf{Goal.}
+ClearSublet replaces the race to reply with a market that clears: each renter says the most they would pay for every place in a batch, the DGS auction computes prices and an assignment, and the app shows each person their outcome next to what a GroupMe post would have given them.
+The proposal's claim is that this assignment creates more total value than FCFS; success is FCFS losing at least 10\% (Section~\ref{sec:evaluation}).
+After the midterm, the grader asked a second question: since most of the simulated gain goes to the people leaving, do real renters \emph{understand} the prices and find them \emph{fair}?
+
+\textbf{Why it is hard.}
+Values are private, so a mechanism must give renters no reason to misreport.
+Dates limit who can use which place, so the market is a \emph{sparse} bipartite graph.
+Each campus batch is thin, with only tens of participants, and offers expire quickly~\cite{roth2008learned}.
+And students will not learn to bid, so the mechanism has to be as simple as filling in a form, and its prices have to be explained in words anyone can read.
+
+\textbf{What I built.}
+(1) A market engine whose prices match independently computed VCG prices on 500 of 500 markets (Section~\ref{sec:analysis}).
+(2) A Streamlit app with a start screen that asks which side you are on, a one-place-per-screen valuation, and results that lead with ``You got Place 3 for \$787 a month'' and one sentence on why, written at about a grade-7 reading level (Section~\ref{sec:design}).
+(3) Experiments on what drives the FCFS loss, and an evaluation on a batch of real-world places (Sections~\ref{sec:analysis} and~\ref{sec:evaluation}).
+(4) Two rounds of user feedback and the redesigns they caused (Section~\ref{sec:users}).
+
+%% ---------------------------------------------------------------------------
+\section{Related Work}
+\label{sec:related}
+
+Table~\ref{tab:related} summarizes the closest apps and papers.
+
+\begin{table*}[t]
+  \caption{The closest existing apps and papers.}
+  \label{tab:related}
+  \small
+  \begin{tabularx}{\textwidth}{@{}P{2.6cm}LLLL@{}}
+    \toprule
+    Work & Contribution & Strengths & Weaknesses & Contrast with ClearSublet \\
+    \midrule
+    Homey, SublettingU, SubleaseIV~\cite{homey2026,sublettingu2026,subleaseiv2025} &
+      Student sublease boards (swipe browsing, .edu checks) &
+      Lower search cost; verified identities &
+      Allocation and price still go to the first reply &
+      Adds allocation and pricing over their listings \\
+    Subleasier~\cite{subleasier2025} &
+      AI-written listings and market-value estimates &
+      Helps people set an asking price &
+      An estimate is not a clearing price; still FCFS &
+      Prices come from the batch's actual demand \\
+    Shapley--Shubik; DGS; Leonard~\cite{shapley1971assignment,demange1986multi,leonard1983elicitation} &
+      Assignment-game core; ascending auction to minimum (= VCG) prices &
+      Efficient, envy-free, truthful for unit-demand buyers &
+      Theory only; assumes participants can bid &
+      A one-shot valuation form; dates define the graph \\
+    RSD; college housing lotteries~\cite{abdulkadiroglu1998rsd,abdulkadiroglu1999tenants} &
+      Random-order picking; used for dorm rooms &
+      Simple, strategy-proof, needs only rankings &
+      Ignores intensity of preference; wastes surplus &
+      The model of ClearSublet's FCFS baseline \\
+    Spliddit / fair rent division~\cite{goldman2015spliddit,gal2016fairest} &
+      Envy-free rent division, deployed as a public web app &
+      People use such housing tools &
+      A fixed group splits a known rent; no reserve prices &
+      Two-sided market of strangers with private floors \\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \fbox{\includegraphics[height=6.0cm]{screen_list.png}}\hfill
+  \fbox{\includegraphics[height=6.0cm]{screen_value.png}}\hfill
+  \fbox{\includegraphics[height=6.0cm]{screen_results.png}}
+  \caption{Three screens of the final app.
+  Left: someone leaving their place lists it, with a note that only they see their lowest rent.
+  Middle: someone who needs a place answers one place per screen, with a progress bar and a tip on why honest answers are safe.
+  Right: their results start with what they got and why, then how often GroupMe would have given them a place over 1,000 random reply orders, then the round-2 questions.}
+  \Description{Three app screenshots side by side: a listing form with a note about the private lowest rent; one place on its own screen with a box for the most the person would pay; a results page that says "You got Place 3 for \$787 a month", one sentence on why, an orange GroupMe line, and the first question.}
+  \label{fig:screens}
+\end{figure*}
+
+\textbf{Student sublease platforms.}
+Homey~\cite{homey2026}, Subleasier~\cite{subleasier2025}, SublettingU~\cite{sublettingu2026}, and SubleaseIV~\cite{subleaseiv2025} reduce search friction through free listing boards, swipe browsing, AI-assisted listings, or .edu verification, but like the chats they replace, they leave who gets a place, and at what price, to whoever replies first.
+ClearSublet is meant to sit \emph{on top of} such boards, as an allocation step over the listings they surface.
+
+\textbf{Assignment markets and auctions.}
+Shapley and Shubik~\cite{shapley1971assignment} showed that unit-demand assignment markets have competitive prices forming a lattice with a minimum element.
+DGS~\cite{demange1986multi} reaches it by raising prices on minimal over-demanded sets, and Leonard~\cite{leonard1983elicitation} showed that these minimum prices equal Vickrey--Clarke--Groves payments~\cite{vickrey1961counterspeculation}, so truthful reporting is a dominant strategy for buyers.
+Easley and Kleinberg~\cite{easley2010networks} teach the same auction through preferred-seller graphs and constricted sets.
+Bertsekas' auction algorithm~\cite{bertsekas1988auction} is faster, but its prices depend on a step size and need not be minimal.
+What this literature lacks is a deployment among untrained participants in a tiny, informal market.
+
+\textbf{Allocation without prices, and perceived fairness.}
+FCFS with random arrival is \emph{random serial dictatorship} (RSD) at fixed prices~\cite{abdulkadiroglu1998rsd}: strategy-proof and simple, but blind to how intensely people want each place.
+Colleges use RSD-style lotteries for dorm rooms~\cite{abdulkadiroglu1999tenants}, so it is a deployed baseline, not a straw man.
+Stable matching~\cite{gale1962college} also has no prices and needs rankings that people leaving are unlikely to provide.
+The closest HCI deployment is Spliddit~\cite{goldman2015spliddit}, whose envy-free rent division~\cite{gal2016fairest} uses quasilinear valuations as ClearSublet does, but divides a fixed rent among roommates rather than clearing a market between strangers with reserve prices.
+Lee and Baykal~\cite{lee2017algorithmic} found algorithmically mediated division perceived as less fair than division by discussion, which motivates ClearSublet's price explanations and is why round 2 measures perceived fairness rather than assuming it.
+
+%% ---------------------------------------------------------------------------
+\section{System Design}
+\label{sec:design}
+
+\subsection{Goals and flow}
+ClearSublet has three goals: (G1) maximize the total value created, net of each person's lowest acceptable rent; (G2) give renters no reason to misreport their values; and (G3) ask no more than a form, one number per place, in a few minutes, from someone who rarely uses a computer.
+The scope is a static batch, not a live marketplace.
+The final flow (Figure~\ref{fig:screens}) is:
+\begin{enumerate}
+  \item A start screen with two large buttons, ``I want to rent a place for the summer'' and ``I'm leaving my place and want someone to take it''. Each side gets its own short path and no menu.
+  \item \emph{Leaving a place:} a description, dates, the listed rent, and a private lowest rent (the \emph{floor}), which nobody else ever sees (left).
+  \item \emph{Needing a place:} first the dates, which hide places that do not fit; then one place per screen, ``What's the most you'd pay each month for this place?'' or ``I don't want this place'', with a progress bar (middle); then a check screen with a Change button next to every answer.
+  \item \emph{Results:} one sentence on the person's own outcome, one sentence on why the price is what it is, what a GroupMe post would have given them over 1,000 random reply orders, and the round-2 questions (right). The whole group's totals sit in a collapsed section.
+\end{enumerate}
+Participants take turns on one laptop, each with a fresh anonymous code; a separate admin tab imports listings and opens the results.
+The app is Streamlit over SQLite with a Python engine and 424 automated tests, including one that keeps every participant-facing sentence near a grade-7 reading level.
+
+\subsection{Market model}
+Places $j$ and renters $i$ form a bipartite graph with an edge when their dates overlap by at least 30 days.
+Each place has a private floor $f_j$ that acts as a reserve price; renters report integer monthly values $v_{ij}$ and have quasilinear utility $v_{ij}-p_j$.
+The auction runs on net values $w_{ij}=v_{ij}-f_j$ with prices $p'_j$ starting at 0, and the reported price is $f_j+p'_j$.
+Zero-value dummy nodes pad the smaller side so that a perfect matching exists~\cite{easley2010networks}; a renter matched to a dummy, or to a place worth no more than its floor, is unassigned.
+A missing floor defaults to 75\% of the listed rent; a public scan of 41 UIUC sublet posts (Section~\ref{sec:evaluation}) found sublet asks at a median 75\% of the poster's own lease rent, which supports that placeholder.
+Floors stay private, with one inherent exception: an uncontested place clears at its floor, so the app shows that rent only to its renter.
+
+\begin{table*}[t]
+  \caption{Design decisions and what each one traces to.}
+  \label{tab:decisions}
+  \small
+  \begin{tabularx}{\textwidth}{@{}P{5.5cm}LP{2.7cm}@{}}
+    \toprule
+    Decision & Why & Traces to \\
+    \midrule
+    Priced matching (DGS), not a listing board &
+      Value is lost at allocation; apps already handle discovery &
+      Problem; apps~\cite{homey2026,subleasier2025} \\
+    Raise prices on a \emph{minimal} over-demanded set &
+      Gives the minimum (= VCG) prices, so honest reporting is optimal (G2) &
+      DGS~\cite{demange1986multi}; Leonard~\cite{leonard1983elicitation} \\
+    Edge only if dates overlap by $\ge$30 days &
+      A shorter sublet is unlikely to suit either side &
+      Problem (dates) \\
+    Private rent floors as reserve prices &
+      Protect people leaving from under-pricing in a hurry &
+      Problem; public scan \\
+    One value per place; ``I don't want this place'' = \$0 &
+      Unit demand fits a summer sublet &
+      Ch.~10~\cite{easley2010networks} \\
+    A plain-language reason for each price &
+      Algorithmic division can feel less fair than discussion &
+      Lee and Baykal~\cite{lee2017algorithmic} \\
+    GroupMe compared over 1,000 random reply orders &
+      In a session, arrival order follows the schedule, which is unfair to GroupMe &
+      RSD~\cite{abdulkadiroglu1998rsd}; rehearsal \\
+    Color theme: ClearSublet blue, GroupMe orange; never color alone &
+      ``The color was monotonous'' &
+      Round 1 \\
+    Results lead with your own outcome; bordered cards &
+      ``The boxes were janky''; usability 3.5 of 5 &
+      Round 1 \\
+    Start screen by side; one place per screen; check screen &
+      Readable by a middle schooler or a rare computer user &
+      Round 1; grader's note \\
+    18\,pt text, large buttons, grade-7 wording test &
+      Same goal; contrast raised to WCAG AA &
+      Round 1 \\
+    Comprehension and fairness questions on the Results page &
+      The grader asked whether renters understand and accept prices &
+      Grader's note \\
+    Store what each person was shown, and time each step &
+      Later people change the batch; find slow screens &
+      Rehearsal \\
+    30 synthetic example renters in the batch, not marked on screen &
+      Too few real respondents to show competition; approved by the instructor &
+      Recruiting \\
+    Planned: say you can pay less than your own number; explain why a price rose &
+      2 of 9 thought a higher number raises your price &
+      Round 2 \\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
+
+\subsection{Algorithm}
+The textbook rule may raise prices on \emph{any} constricted set, which can overshoot the minimum prices.
+Algorithm~\ref{alg:dgs} instead starts from the places reachable by alternating paths from unmatched renters and drops places while the remainder still contains an over-demanded subset; by Hall's theorem~\cite{hall1935representatives}, each check is a single matching.
+Prices then jump straight to where a constricted renter becomes indifferent to an outside place, skipping identical \$1 rounds.
+
+\begin{algorithm}[t]
+  \caption{DGS with minimal over-demanded sets}
+  \label{alg:dgs}
+  \KwIn{net values $w_{ij}$, padded to a square matrix}
+  $p'_j \leftarrow 0$ for every place $j$\;
+  \While{the preferred-seller graph has no perfect matching}{
+    preferred-seller graph: $i \to \arg\max_j (w_{ij} - p'_j)$\;
+    $S \leftarrow$ places reachable by alternating paths from unmatched renters\;
+    \While{some $j \in S$ leaves an over-demanded subset in $S\setminus\{j\}$}{
+      $S \leftarrow$ that subset\;}
+    $T \leftarrow$ renters whose preferred places all lie in $S$\;
+    raise $p'_j$ for all $j \in S$ by the smallest step at which some $i \in T$ also demands a place outside $S$\;
+  }
+  \Return the matching and prices $f_j + p'_j$\;
+\end{algorithm}
+
+\subsection{Explaining a price}
+Each DGS round records the constricted set that raised a price, so every price has a reason the app can state in one sentence: ``3 people wanted this place, so its price went up until only one still did''; ``nobody else wanted it, so you pay the lowest rent the person leaving would take''.
+The honesty tip on every valuation screen makes only the two claims that minimum prices support: you never pay more than the number you type, and your rent depends on what other people want, not on your own number.
+
+\subsection{Design decisions}
+Table~\ref{tab:decisions} traces the main decisions to the problem, to related work, or to what feedback and rehearsals revealed; the full log of 31 decisions is in the repository.
+
+%% ---------------------------------------------------------------------------
+\section{Course Concept and Network Analysis}
+\label{sec:analysis}
+
+\subsection{Why a matching market}
+The problem is the Chapter~10 matching market~\cite{easley2010networks}: renters and places form a bipartite graph, and prices clear it.
+I weighed DGS against FCFS and three alternatives from class.
+FCFS, which is RSD at fixed prices~\cite{abdulkadiroglu1998rsd}, fails mainly at a \emph{constricted set}, a group of renters whose preferred places are too few for all of them: whoever replies first takes the contested place.
+A perfect matching on date compatibility alone says whether everyone can be housed but not who should get a contested place.
+One second-price auction per place (Chapter~9) is truthful for a single item, but a renter who wants one place would bid in several at once and could win two or none.
+VCG (Chapter~15) gives the same prices here~\cite{leonard1983elicitation}, but as a sealed computation with no rounds to explain.
+DGS raises prices on an over-demanded set until its constricted set dissolves (Figure~\ref{fig:constricted}), so the final assignment maximizes total value, and each price comes with the constricted set that raised it, which is where the app's explanations come from.
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=0.7\columnwidth]{fig_constricted_set_synthetic.png}
+  \caption{Preferred-seller graph at round 3 of DGS on a synthetic batch.
+  Renters S2, S4, and S5 prefer only L1 and L3, so they form a constricted set; the blue maximum matching cannot house all three.
+  This round raises both prices by another \$37, until one of the three also wants a place outside the set.}
+  \Description{A bipartite graph with five renters on the left and four places plus a dummy on the right. S2, S4, S5 and L1, L3 are highlighted in orange as the constricted set. Blue edges show a maximum matching in which S5 is left unmatched.}
+  \label{fig:constricted}
+\end{figure}
+
+\begin{figure*}[t]
+  \centering
+  \begin{subfigure}{0.38\textwidth}
+    \includegraphics[width=\linewidth]{e3_buyer_ratio_synthetic.png}
+    \caption{More renters per place (overlap density 0.6).}
+    \label{fig:e3-ratio}
+  \end{subfigure}\hspace{0.08\textwidth}
+  \begin{subfigure}{0.38\textwidth}
+    \includegraphics[width=\linewidth]{e3_overlap_density_synthetic.png}
+    \caption{Denser date overlap (1.5 renters per place).}
+    \label{fig:e3-density}
+  \end{subfigure}
+  \caption{E3 (synthetic): the share of achievable surplus FCFS loses as competition (a) and date overlap (b) grow.
+  Points are means over 100 markets, bands are 95\% confidence intervals, and each market is compared against 1,000 FCFS orders.
+  The right end of (a), 3 renters per place, is close to the evaluation batch's 3.75.}
+  \Description{Two line charts on the same vertical scale. Left: the share of surplus FCFS loses rises from about 9 percent to 26 percent as renters per place go from 0.5 to 3. Right: it stays between about 14 and 17 percent as date-overlap density goes from 0.2 to 1.0.}
+  \label{fig:e3}
+\end{figure*}
+
+\subsection{Correctness (E1)}
+Renters have no reason to misreport only if DGS reaches the \emph{minimum} clearing prices.
+On 500 synthetic markets (2--10 places, 0.5--3 renters per place, overlap densities 0.2--1.0, floors at 75--100\% of listed rent) the minimal-set rule matched scipy's optimal assignment, VCG prices computed by re-solving without each renter, and envy-freeness on all 500.
+The coarser textbook choice, raising every place anyone wants, also found optimal, envy-free assignments but matched VCG prices in only 415 and over-priced the rest by up to \$247 a month, so minimality matters in practice.
+
+\subsection{What drives the FCFS loss (E3, E4)}
+Synthetic batches of 8 places had values equal to listed rent times lognormal budget and taste factors; the public scan later found room sublets at a median \$800 with a log-spread of 0.25, the same as the model's placeholders.
+FCFS lost surplus at every point (Figure~\ref{fig:e3}).
+Competition is the dominant driver: the gap rose from 8.9\% at 0.5 renters per place to 26.4\% at 3, while FCFS envy rose from 0.6 to 15.9 people; DGS envy was always 0.
+Date overlap barely moved the gap (14.4--17.0\%).
+\textbf{What this reveals about the network:} the loss tracks how much of the graph sits inside constricted sets.
+Across 1,600 markets the gap was 6\% where no price rose above its floor and 18\% where all eight did; FCFS gives each contested place to an early replier rather than to the renter the optimal matching picks.
+Sparse date overlap splits the graph into small components with fewer contested places, but also lets DGS house renters at prices between floor and listed rent that FCFS turns away, and the two effects offset.
+Raising floors to 100\% of listed rent (E4) raised the gap from 15.9\% to 24.0\%, so the advantage is not an artifact of pricing below listed rent.
+
+%% ---------------------------------------------------------------------------
+\section{Users and Feedback}
+\label{sec:users}
+
+\textbf{Population.}
+The target users are UIUC students who have sublet, or expect to, for an internship, a co-op, or study abroad.
+They use campus GroupMe and Discord sublet channels today, so they know FCFS firsthand.
+Participation is anonymous: a disclosure opens every session, and no names or emails are stored.
+
+\textbf{Round 1 (before the midterm).}
+Three UIUC students living in apartments used the app on ten small scenarios, each with three renters and three places.
+They rated the process 4 of 5 and usability 3.5.
+Their complaints were about readability: monotonous color, ``janky'' boxes, and a prototype look.
+That led to the first redesign: a blue/orange theme, bordered cards, results that lead with your own outcome, and a step tracker.
+
+\textbf{Between rounds: designing for anyone.}
+Before round 2 I set a stricter target, an app usable by a middle schooler or someone who rarely uses a computer.
+This produced the second redesign in Section~\ref{sec:design}: the start screen by side, one place per screen, a check screen, 18\,pt text, larger buttons, no color-only signals, and every sentence rewritten in plain words (``listed rent'', ``the lowest rent you'll take'', ``if people had just replied to a GroupMe post'') and held near grade 7 by an automated test.
+Rehearsing a session exposed two problems that would have biased round 2: a renter's GroupMe comparison used the arrival order, in which a real participant always came last and almost never ``won''; and a place listed during a session had no demand at all.
+I switched the GroupMe comparison to 1,000 random reply orders and added a batch with enough renters to compete.
+
+\textbf{Recruiting, and the example renters.}
+Recruiting was hard: \todo{say briefly how recruiting went (channels tried, response rate), as you experienced it}.
+With few real respondents, no place would ever be contested, so nobody could see the case the grader asked about.
+With the instructor's approval, I added 30 synthetic renters to the batch, drawn from the value model above (listed rent times a personal budget and a per-place taste factor).
+They take part in the market like anyone else and are not marked on participant screens, so they change real participants' prices and places.
+Everything reported in Section~\ref{sec:evaluation} for this batch is therefore a property of synthetic demand on real-world places, and I say so wherever it appears.
+
+\textbf{Round 2: understanding and fairness.}
+The app asks its round-2 questions on the Results page, about each person's own price.
+Too few people could come to an in-person session for that, so I ran round 2 in class on my laptop with a shorter version built around one worked example instead.
+Two places are listed at \$900 and \$850; Jordan would pay up to \$1,050 for the first, and Riley up to \$980 for the first or \$900 for the second.
+ClearSublet gives Jordan the first place for \$930 and Riley the second for \$850, which are the DGS prices.
+After the same disclosure as the app, ten students read how ClearSublet works and this example.
+They then answered four comprehension questions (why the place cost \$930; whether Jordan would have paid more by typing \$1,200; why it cost more than its listed rent; whether it could rent below its lowest rent), rated four statements from 1 to 5 (Jordan's price was fair; the way prices are set is fair; prices above the listed rent are fair; I would use ClearSublet instead of posting in GroupMe), and could say what was confusing and what they would change.
+The wording follows the app's own questions.
+I transcribed their answers under codes P01--P10, without names.
+Five said they needed a place this summer, three were leaving one, and two neither; five had sublet before.
+One person (P07) skipped everything but the GroupMe item, so most items have $n=9$.
+Because nobody used the app, there is no UMUX-Lite, no completion time, and no rating of a person's own price.
+
+\begin{table}[t]
+  \caption{Round 2 (in class, worked example). Comprehension: correct of those who answered; ``Not sure'' counts as wrong. Ratings: 1 = strongly disagree, 5 = strongly agree.}
+  \label{tab:round2}
+  \small
+  \begin{tabularx}{\columnwidth}{@{}Lrr@{}}
+    \toprule
+    Comprehension question & Correct & Share \\
+    \midrule
+    Why did the place cost \$930? & 7 of 9 & 78\% \\
+    Would a higher number raise Jordan's price? & 6 of 9 & 67\% \\
+    Why above the listed rent? & 7 of 9 & 78\% \\
+    Can it rent below the lowest rent? & 6 of 9 & 67\% \\
+    \midrule
+    Statement & $n$ & Median (mean) \\
+    \midrule
+    Jordan's price was fair & 9 & 4 (3.7) \\
+    The way prices are set is fair & 9 & 4 (3.7) \\
+    Prices above listed rent are fair & 9 & 3 (3.2) \\
+    Would use it instead of GroupMe & 10 & 3.5 (3.6) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Round 2 results.}
+Table~\ref{tab:round2} gives the numbers.
+Most people understood the prices: five answered all four questions correctly, two answered three, and two answered none (one by choosing ``Not sure'' every time).
+Experience mattered: the five who had sublet before got 19 of 20 answers right, the others 7 of 16.
+The hardest idea was the one the mechanism depends on: two of nine believed that typing a higher number raises your own price, ``like a normal bid'' (P08).
+P02, who missed all four, assumed ``the leaver sets the price'' and so could not see why Jordan paid more than \$900.
+
+Fairness was moderate, not high.
+The price and the procedure each had a median of 4, but prices above the listed rent had a median of 3, the lowest item, which is the same doubt the grader raised.
+Understanding did not guarantee acceptance: P03, leaving their place and correct on all four questions, rated the procedure 2 because ``I could get lowballed if only one person wants my place.''
+The three people leaving a place were less positive than the five who needed one (median 3 against 4 on three of the four ratings, and 3 for both on prices above the listed rent), even though Section~\ref{sec:evaluation} finds that people leaving gain most; with three people this is a hint, not a result.
+
+\textbf{What round 2 changed.}
+Round 2 ran at the end of the term, so these are planned changes; none is built yet.
+(1) Say on the Results page that you pay less than your own number when you can (P08; two of nine got this wrong).
+(2) Show step by step why a price rose, not only that it did (P02).
+(3) Say what happens when nobody reaches the lowest rent (P09).
+(4) Tell people leaving how many people want their place, which answers the lowballing worry (P03).
+(5) Say whether amounts are rent only or include utilities (P10).
+
+%% ---------------------------------------------------------------------------
+\section{Evaluation}
+\label{sec:evaluation}
+
+\begin{table*}[t]
+  \caption{Metrics, baselines, success criteria, and results on the evaluation batch (8 places, 30 synthetic renters).}
+  \label{tab:metrics}
+  \small
+  \begin{tabularx}{\textwidth}{@{}P{3.0cm}LLLL@{}}
+    \toprule
+    Metric & Why it matters & Baseline & Success & Result \\
+    \midrule
+    Total surplus net of floors &
+      The core welfare claim &
+      FCFS over 1,000 random orders &
+      Gap $\ge$10\% &
+      \$5,400 vs.\ \$3,592: gap 33.5\% (met) \\
+    Envy count &
+      Fairness (envy-freeness) &
+      FCFS, mean over orders &
+      DGS 0; FCFS above 0 &
+      0 vs.\ 24.3 people (met) \\
+    Match rate &
+      Rules out gains from housing fewer &
+      FCFS, mean over orders &
+      DGS $\ge$ FCFS &
+      8 of 30 both (met; supply-bound) \\
+    Price lift over listed rent &
+      Are contested places under-priced? &
+      Listed rent (what FCFS charges) &
+      Contested places clear above it &
+      All 8, by \$180--\$405 (met) \\
+    Who gains &
+      The grader's concern &
+      FCFS split &
+      Renters not worse off &
+      Renters \$1,186 vs.\ \$1,721 (not met) \\
+    Comprehension &
+      Do people understand their price? &
+      --- &
+      Most answer correctly &
+      67--78\% per question, $n=9$ (met; worked example) \\
+    Fairness, UMUX-Lite &
+      Do people accept the prices? &
+      Round 1 usability 3.5/5 &
+      Median $\ge$4; beat round 1 &
+      Medians 4, 4, 3 (partly met); UMUX-Lite not measured \\
+    Completion time &
+      Cost of the form (G3) &
+      5-minute target &
+      Median under 5 min &
+      Not measured (nobody used the app in round 2) \\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
+
+\textbf{The evaluation batch.}
+I scanned public UIUC sublet pages on 30 November 2026 (41 sublet posts and 18 verified landlord asking rents) and drafted 8 places open for summer 2027 from them, from a \$750 room at Campus Circle to a \$1,275 studio on Healey Street.
+The people who posted them did not take part, so their floors are the 75\% default.
+The renters are the 30 synthetic example renters; all of them can use all 8 places, so the graph is complete and 3.75 renters compete for each place.
+\todo{If real valuations are added, report them here separately from the synthetic renters.}
+
+\textbf{Results.}
+Table~\ref{tab:metrics} gives the numbers.
+ClearSublet created \$5,400 a month against an FCFS mean of \$3,592 (5th--95th percentile \$2,961--\$4,357), a gap of 33.5\%, above the E3 curve's 26\% at 3 renters per place, as the higher competition predicts.
+DGS left nobody envious, against 24 of 30 under FCFS.
+Both mechanisms house 8 people, since there are only 8 places.
+DGS took 211 rounds; every place ended contested and cleared 22--49\% above its listed rent.
+
+\textbf{What did not work: who gains.}
+The midterm's warning holds, and more strongly.
+The people leaving received \$4,214 above their floors against \$1,871 under FCFS; renters received \$1,186 against \$1,721.
+Compared with their average over the GroupMe orders, 26 of the 30 renters expect less under ClearSublet, 3 expect more, and 1 the same.
+With 3.75 renters per place, prices rise until the losers drop out, so the surplus moves from renters to the people leaving; the efficiency gain is real, but a renter who sees only their own outcome usually sees a higher rent.
+This is exactly why round 2 asks whether prices above the listed rent are fair, and it was the lowest-rated statement (median 3 of 5).
+Round 2 cannot say whether renters who lose under ClearSublet rate it less fair, because participants rated a worked example rather than their own outcome.
+
+\textbf{Threats to validity.}
+The renters in the evaluation batch are synthetic, so the surplus, envy, and price results describe the mechanism on real-world places under an assumed value model, not real demand; their windows were drawn so that every renter fits every place, which maximizes competition.
+Round 2 measured understanding of one worked example, not of a person's own result in the app; ten classmates is a small convenience sample, I recorded their answers myself, and an example can be easier to follow than one's own price.
+Valuations are hypothetical, the samples are small and drawn by convenience and referral, and truthfulness covers renters only: a person leaving could overstate their floor.
+Batching makes everyone wait in a market where offers expire quickly.
+
+%% ---------------------------------------------------------------------------
+\section{Conclusion}
+ClearSublet turns the GroupMe sublet post into a Chapter~10 matching market.
+The engine reaches minimum clearing prices, the app takes a first-time user from ``I need a place'' to a price and its reason on a few plain screens, and on real-world places it recovers a third of the surplus that FCFS loses.
+The cost is distributional: in a crowded market most of that surplus goes to the people leaving, and most renters pay more than a lucky GroupMe reply would have cost them.
+In round 2, most students understood why a price rose, but understanding was not acceptance: prices above the listed rent were the least accepted part, and two of nine still believed a higher number raises your own price.
+A deployment would need real demand from a full sublet season, and perhaps a design that returns some surplus to renters, such as a cap on how far above the listed rent a price may rise.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}

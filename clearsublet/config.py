@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 LISTINGS_CSV = DATA_DIR / "listings.csv"
 RESPONSES_DIR = DATA_DIR / "responses"
-# CLEARSUBLET_DB points the app at another database, e.g. a throwaway demo batch for screenshots.
+# CLEARSUBLET_DB points the app at another database, e.g. a throwaway practice batch.
 DB_PATH = Path(os.environ.get("CLEARSUBLET_DB", RESPONSES_DIR / "clearsublet.db"))
 RESULTS_DIR = ROOT / "results"
 
@@ -23,6 +23,6 @@ FLOOR_FRACTION = 0.75
 FCFS_ORDERS = 1000
 SEED = 470
 
-# Typical UIUC summer sublease window, used by the synthetic generator.
+# Typical UIUC summer sublease window.
 SUMMER_START = date(2027, 5, 15)
 SUMMER_END = date(2027, 8, 15)

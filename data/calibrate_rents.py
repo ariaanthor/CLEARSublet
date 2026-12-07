@@ -6,9 +6,7 @@ which is git-ignored):
     python -m data.calibrate_rents data/responses/rent_survey.csv
 
 It prints the suggested values and writes aggregates only to results/rent_survey_summary.csv
-(no rows, no free text). It never edits data/synthetic.py: changing the rent model changes every
-synthetic number in the report, so the author does that on purpose, then reruns
-`python -m analysis.run_all` and updates the quoted numbers.
+(no rows, no free text).
 
 Columns are found by the question wording in surveys/rent_survey.md, so small edits to the
 form's wording are fine as long as these key phrases stay.
@@ -98,9 +96,7 @@ def main() -> None:
     print(summary.to_string(index=False))
     print(f"\nwrote {out}")
     if fit:
-        print(f"\nSuggested for data/synthetic.py (now RENT_MEDIAN = 800, RENT_SPREAD = 0.25):\n"
-              f"    RENT_MEDIAN = {fit['RENT_MEDIAN']}\n    RENT_SPREAD = {fit['RENT_SPREAD']}\n"
-              "Change them by hand, record it in DECISIONS.md (D-13), then rerun `python -m analysis.run_all`.")
+        print(f"\nFitted rent model: RENT_MEDIAN = {fit['RENT_MEDIAN']}, RENT_SPREAD = {fit['RENT_SPREAD']}")
 
 
 if __name__ == "__main__":

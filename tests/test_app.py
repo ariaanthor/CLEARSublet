@@ -45,12 +45,6 @@ def test_results_flag_and_archive():
     assert not storage.results_open() and storage.get_buyers() == []
 
 
-def test_demo_batch_loads_synthetic_listings_and_responses():
-    assert storage.load_demo_batch() == (8, 12)
-    assert len(storage.get_listings()) == 8
-    assert [b.id for b in storage.get_buyers()][:2] == ["S1", "S2"]
-
-
 def test_questionnaire_is_stored_once_next_to_the_response():
     storage.save_response(Buyer("R-a", *SUMMER, {"L1": 900}), 60.0)
     answers = {"role": "subletter", "q_reason_kind": "contested", "q_reason_answer": "right", "q_reason_correct": 1,
@@ -198,6 +192,15 @@ def test_next_participant_gets_a_fresh_id_and_blank_form():
     assert [(b.id, b.values) for b in storage.get_buyers()] == [(first, {"L1": 900}), (second, {"L1": 1200})]
 
 
+def _small_batch():
+    """Three places and four renters who compete for them (written by hand, no generator)."""
+    for k, rent in ((1, 800), (2, 900), (3, 700)):
+        storage.save_listing(Listing(f"L{k}", f"unit {k}", *SUMMER, rent, rent - 150))
+    for i, values in enumerate([{"L1": 1000, "L2": 950, "L3": 700}, {"L1": 950, "L2": 800, "L3": 750},
+                                {"L1": 900, "L2": 1000, "L3": 600}, {"L1": 700, "L2": 750, "L3": 800}], 1):
+        storage.save_response(Buyer(f"R-{i}", *SUMMER, values), 60.0)
+
+
 def _answer_every_question(at):
     """'Not sure' on every comprehension question (each has one) and 3 on every scale."""
     for r in at.radio:
@@ -206,10 +209,10 @@ def _answer_every_question(at):
 
 
 def test_results_lead_with_own_place_then_save_the_questions():
-    storage.load_demo_batch()
+    _small_batch()
     storage.set_results_open(True)
     at = _app()
-    at.session_state.respondent_id = "S1"
+    at.session_state.respondent_id = "R-1"
     at.session_state.role = "renter"
     at.switch_page("views/results.py").run()
     assert not at.exception
@@ -233,7 +236,7 @@ def test_results_lead_with_own_place_then_save_the_questions():
     assert row["role"] == "subletter" and row["fair_outcome"] == 3 and row["umux_easy"] == 3
     assert row["q_reason_correct"] in (0, 1) and row["q_above_answer"] is not None
 
-    # What S1 was shown is stored with the answers: their place, rent and gain, and GroupMe's numbers.
+    # What R-1 was shown is stored with the answers: their place, rent and gain, and GroupMe's numbers.
     from clearsublet.dgs import run_dgs
     from clearsublet.fcfs import run_fcfs_random
     from clearsublet.market import Market
@@ -242,16 +245,16 @@ def test_results_lead_with_own_place_then_save_the_questions():
     m = Market(storage.get_listings(), storage.get_buyers())
     r = run_dgs(m)
     runs = run_fcfs_random(m)
-    assert row["shown_listing"] == r.assignment["S1"] and row["shown_buyers"] == 12
-    assert row["shown_gain"] == buyer_payoffs(m, r.assignment, r.prices)["S1"]
-    assert row["shown_groupme_share"] == pytest.approx(sum(x.assignment["S1"] is not None for x in runs) / len(runs))
+    assert row["shown_listing"] == r.assignment["R-1"] and row["shown_buyers"] == 4
+    assert row["shown_gain"] == buyer_payoffs(m, r.assignment, r.prices)["R-1"]
+    assert row["shown_groupme_share"] == pytest.approx(sum(x.assignment["R-1"] is not None for x in runs) / len(runs))
     assert row["shown_groupme_gain"] == pytest.approx(
-        sum(buyer_payoffs(m, x.assignment, x.prices)["S1"] for x in runs) / len(runs))
+        sum(buyer_payoffs(m, x.assignment, x.prices)["R-1"] for x in runs) / len(runs))
     assert row["results_seconds"] is not None
 
 
 def test_leaver_lists_a_place_and_answers_about_it():
-    storage.load_demo_batch()
+    _small_batch()
     at = _click(_app().run(), key="role_leaver")
     _click(at, "Add my place")  # empty form: errors next to the name and the rent
     assert {e.value for e in at.error} >= {"Please tell us a few words about your place.",
@@ -263,73 +266,31 @@ def test_leaver_lists_a_place_and_answers_about_it():
     assert any("can't be more than your listed rent" in e.value for e in at.error)
     at.number_input(key="list_floor").set_value(700)
     _click(at, "Add my place")
-    assert at.session_state.my_listing == "L9"
+    assert at.session_state.my_listing == "L4"
     assert storage.get_listings()[-1].floor == 700
-    # In the demo batch the synthetic subletters also say what they'd pay for the new place (D-27).
-    assert all("L9" in b.values for b in storage.get_buyers())
-    assert sum(b.values["L9"] >= 700 for b in storage.get_buyers()) >= 2  # several want it: it can be bid up
 
     _click(at, "See what happened to my place")  # results still closed: a friendly wait, not a dead end
     assert any("You're done for now" in i.value for i in at.info)
     storage.set_results_open(True)
     _click(at, "Check for my results")
-    assert at.subheader[0].value.startswith("Your place, **Place 9**")
+    assert at.subheader[0].value.startswith("Your place, **Place 4**")
     assert any(r.key == "q_q_floor" for r in at.radio)
     assert not any(r.key == "q_q_higher" for r in at.radio)  # renter-only question
     _answer_every_question(at)
     _click(at, "Save my answers")
     meta = {m["respondent_id"]: m for m in storage.get_response_meta()}
     mine = meta[at.session_state.respondent_id]
-    assert mine["role"] == "sublessor" and mine["listing_id"] == "L9" and mine["q_floor_answer"] is not None
-    assert len(storage.get_buyers()) == 12  # the leaver's row is not a buyer
+    assert mine["role"] == "sublessor" and mine["listing_id"] == "L4" and mine["q_floor_answer"] is not None
+    assert len(storage.get_buyers()) == 4  # the leaver's row is not a buyer
     assert mine["seconds_to_complete"] is not None  # time on the listing form (D-28)
-    assert mine["shown_listing"] == "L9" and mine["shown_groupme_share"] is not None and mine["shown_gain"] is None
+    assert mine["shown_listing"] == "L4" and mine["shown_groupme_share"] is not None and mine["shown_gain"] is None
 
 
-def test_synthetic_demand_touches_only_synthetic_rows_and_never_overwrites():
-    storage.load_demo_batch()
-    storage.save_response(Buyer("R-real", *SUMMER, {"L1": 900}), 60.0)
-    place = Listing("L9", "listed in a session", *SUMMER, 800, 600)
-    storage.save_listing(place)
-    keen = storage.add_synthetic_demand(place)
-    buyers = {b.id: b for b in storage.get_buyers()}
-    assert "L9" not in buyers["R-real"].values  # a real person's answers are never changed
-    synthetic = [b for b in buyers.values() if b.id.startswith("S")]
-    assert len(synthetic) == 12 and all("L9" in b.values for b in synthetic)
-    assert keen == sum(b.values["L9"] >= 600 for b in synthetic)
-    before = {b.id: b.values["L9"] for b in synthetic}
-    storage.add_synthetic_demand(place)  # a second call changes nothing
-    assert {b.id: b.values["L9"] for b in storage.get_buyers() if b.id.startswith("S")} == before
-
-
-def test_synthetic_demand_does_nothing_in_a_real_batch():
-    storage.save_listing(Listing("L1", "real", *SUMMER, 800, 600))
-    storage.save_response(Buyer("R-a", *SUMMER, {"L1": 900}), 60.0)
-    place = Listing("L2", "new", *SUMMER, 700, 500)
-    storage.save_listing(place)
-    assert storage.add_synthetic_demand(place) == 0
-    assert storage.get_buyers()[0].values == {"L1": 900}
-
-
-def test_admin_cannot_mix_real_listings_into_the_demo_batch():
-    storage.load_demo_batch()
-    at = _app()
-    at.session_state.admin = True
-    at.switch_page("views/admin.py").run()
-    assert not at.exception
-    assert next(b for b in at.button if b.label == "Load data/listings.csv into the batch").disabled
-
-
-def test_e2_refuses_the_demo_batch_and_results_never_get_ids_or_floor_rents(tmp_path, monkeypatch, capsys):
+def test_results_never_get_ids_or_floor_rents():
     import pandas as pd
 
     from analysis import run_all as RA
 
-    monkeypatch.setattr(RA, "OUT", tmp_path / "results")
-    storage.load_demo_batch()
-    RA.run_e2(quick=True)
-    assert "synthetic demo batch" in capsys.readouterr().out
-    assert not (tmp_path / "results").exists()
     df = pd.DataFrame([{"respondent_id": "R-a", "listing_id": "L1", "shown_listing": "L1", "shown_rent": 600,
                         "fair_outcome": 4}])
     assert list(RA.for_results(df).columns) == ["fair_outcome"]
@@ -343,27 +304,7 @@ def _real_batch():
     storage.save_response(Buyer("R-a", *SUMMER, {"L1": 900, "L2": 0}), 60.0)
 
 
-def test_example_renters_join_a_real_batch_and_come_out_cleanly():
-    with pytest.raises(ValueError):
-        storage.add_example_renters()  # no listings yet
-    _real_batch()
-    assert storage.add_example_renters(30) == 30
-    ids = [b.id for b in storage.get_buyers()]
-    assert ids[0] == "R-a" and ids[1:] == [f"X{i}" for i in range(1, 31)]
-    assert all(set(b.values) == {"L1", "L2"} for b in storage.example_renters())
-    with pytest.raises(ValueError):
-        storage.add_example_renters()  # never twice
-    assert storage.remove_example_renters() == 30
-    assert [b.id for b in storage.get_buyers()] == ["R-a"]
-
-
-def test_example_renters_are_refused_in_the_demo_batch():
-    storage.load_demo_batch()
-    with pytest.raises(ValueError):
-        storage.add_example_renters()
-
-
-def test_e2_leaves_out_example_renters(tmp_path, monkeypatch, capsys):
+def test_e2_counts_example_renters(tmp_path, monkeypatch, capsys):
     import pandas as pd
 
     from analysis import run_all as RA
@@ -371,21 +312,10 @@ def test_e2_leaves_out_example_renters(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(RA, "OUT", tmp_path / "results")
     (tmp_path / "results").mkdir()
     _real_batch()
-    storage.add_example_renters(30)
+    for i in range(1, 31):  # example renters as they sit in the database (ids X1..X30)
+        storage.save_response(Buyer(f"X{i}", *SUMMER, {"L1": 850, "L2": 950}), None)
     RA.run_e2(quick=True)
-    assert "left out 30 example renters" in capsys.readouterr().out
+    assert "includes 30 example renters" in capsys.readouterr().out
     responses = pd.read_csv(tmp_path / "results" / "e2_pilot_responses.csv")
-    assert len(responses) == 1
-
-
-def test_admin_adds_example_renters_and_results_still_render():
-    _real_batch()
-    at = _app()
-    at.session_state.admin = True
-    at.switch_page("views/admin.py").run()
-    _click(at, "Add example renters")
-    assert not at.exception
-    assert len(storage.example_renters()) == 30
-    at.switch_page("views/results.py").run()
-    assert not at.exception
-    assert "example" not in _texts(at).lower()  # not marked on screen (D-30)
+    assert len(responses) == 31
+    assert pd.read_csv(tmp_path / "results" / "e2_pilot_summary.csv").n_buyers.iloc[0] == 31

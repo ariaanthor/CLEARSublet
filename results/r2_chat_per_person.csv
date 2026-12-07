@@ -1,0 +1,11 @@
+respondent_id,situation,comp_answered,comp_correct
+P01,I need a place,4,4
+P02,I need a place,4,0
+P03,I'm leaving my place,4,4
+P04,Neither,4,0
+P05,I need a place,4,4
+P06,I'm leaving my place,4,4
+P07,Neither,0,0
+P08,I need a place,4,3
+P09,I'm leaving my place,4,4
+P10,I need a place,4,3

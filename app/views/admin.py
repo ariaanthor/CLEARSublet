@@ -22,25 +22,12 @@ if st.button("Close results" if is_open else "Open results", type="primary"):
     st.rerun()
 
 st.subheader("Listings")
-demo = bool(storage.synthetic_subletters())
-if demo:
-    st.caption("This is the synthetic demo batch. Places that participants list here are also valued by the "
-               "synthetic subletters S1–S12 (D-27), so a place can be wanted by several people. Archive this batch "
-               "before loading real listings, so real and synthetic data never mix.")
-if st.button("Load data/listings.csv into the batch", disabled=demo,
-             help="Archive the demo batch first." if demo else None):
+if st.button("Load data/listings.csv into the batch"):
     try:
         st.success(f"Imported {storage.import_listings_csv()} listings.")
     except ValueError as e:
         st.error(f"listings.csv has problems, nothing imported: {e}")
 listings = storage.get_listings()
-empty = not listings and not storage.get_buyers()
-if st.button("Load a synthetic demo batch", disabled=not empty,
-             help="8 synthetic listings and 12 synthetic subletters (S1–S12), for feedback sessions "
-                  "before real listings exist. Only available on an empty batch, so it never mixes with real data."):
-    n_listings, n_responses = storage.load_demo_batch()
-    st.success(f"Loaded {n_listings} synthetic listings and {n_responses} synthetic responses.")
-    st.rerun()
 if listings:
     st.dataframe([{"id": l.id, "unit": l.name, "from": l.start, "until": l.end,
                    "posted rent": l.posted_rent, "floor (private)": l.floor} for l in listings], hide_index=True)
@@ -55,22 +42,10 @@ else:
 
 st.subheader("Example renters")
 examples = storage.example_renters()
-st.caption("Made-up renters (ids X1, X2, …) from the synthetic model (D-13, D-30), so participants can see how "
-           "prices work when many people want the same places. They count in the results like real people and "
-           "are not marked on participant screens, so they change real participants' prices and places. "
-           "E2 leaves them out and analyzes real respondents only.")
-if examples:
-    st.write(f"This batch has **{len(examples)}** example renters.")
-    if st.button("Remove the example renters"):
-        st.success(f"Removed {storage.remove_example_renters()} example renters.")
-        st.rerun()
-else:
-    n_examples = st.number_input("How many example renters", min_value=1, max_value=100, value=30, step=1)
-    if st.button("Add example renters", disabled=not listings or demo,
-                 help="Load the listings first." if not listings else
-                      "The demo batch already has synthetic subletters." if demo else None):
-        st.success(f"Added {storage.add_example_renters(int(n_examples))} example renters.")
-        st.rerun()
+st.caption("Made-up renters (ids X1, X2, …), so participants can see how prices work when many people want "
+           "the same places (D-30). They count in the results like real people and are not marked on participant "
+           "screens. E2 counts them like everyone else.")
+st.write(f"This batch has **{len(examples)}** example renters.")
 
 st.subheader("Responses")
 meta = storage.get_response_meta()

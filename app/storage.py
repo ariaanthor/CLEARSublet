@@ -243,88 +243,12 @@ def set_results_open(is_open: bool) -> None:
         conn.execute("INSERT OR REPLACE INTO settings VALUES ('results_open', ?)", ("1" if is_open else "0",))
 
 
-SYNTHETIC_ID = re.compile(r"S\d+")  # the demo batch's synthetic subletters; real respondents are R-xxxxxx
-
-
-def synthetic_subletters() -> list[Buyer]:
-    """The demo batch's synthetic subletters (S1..S12), if this batch holds them."""
-    return [b for b in get_buyers() if SYNTHETIC_ID.fullmatch(b.id)]
-
-
-def add_synthetic_demand(listing: Listing) -> int:
-    """Demo batches only (D-27): the synthetic subletters also say what they'd pay for a place someone
-    listed during a session, drawn from the same synthetic model as the demo batch (D-13). Without this,
-    nobody but the real people who come later would ever want that place.
-
-    Only synthetic rows (ids S1, S2, ...) are changed, and only by adding a value for this listing;
-    a value already there is never replaced. Returns how many synthetic subletters would pay at least
-    its lowest rent. In a batch without synthetic subletters it does nothing and returns 0.
-    """
-    from data.synthetic import value_for_new_listing
-
-    buyers = [b for b in synthetic_subletters() if listing.id not in b.values]
-    known = get_listings()
-    keen = 0
-    with connect() as conn:
-        for b in buyers:
-            v = value_for_new_listing(b, listing, known)
-            conn.execute("UPDATE responses SET values_json = ? WHERE respondent_id = ?",
-                         (json.dumps({**b.values, listing.id: v}), b.id))
-            keen += v >= listing.floor
-    return keen
-
-
-def load_demo_batch(seed: int = config.SEED) -> tuple[int, int]:
-    """Fill the batch with a synthetic one (8 listings, 12 synthetic subletters with ids S1..S12),
-    so feedback sessions can run before real listings exist. Returns (listings, responses) added."""
-    from data.synthetic import generate
-
-    listings, buyers = generate(8, 1.5, 0.6, seed=seed)
-    for l in listings:
-        save_listing(l)
-    for b in buyers:
-        save_response(b, None)
-    return len(listings), len(buyers)
-
-
 EXAMPLE_ID = re.compile(r"X\d+")  # made-up example renters added to a real batch (D-30)
 
 
 def example_renters() -> list[Buyer]:
     """The made-up example renters (X1, X2, ...) in this batch."""
     return [b for b in get_buyers() if EXAMPLE_ID.fullmatch(b.id)]
-
-
-def add_example_renters(n: int = 30, seed: int = config.SEED) -> int:
-    """Add n made-up example renters (ids X1..Xn) to the current batch's listings (D-30).
-
-    They take part in the results like everyone else, so they change real participants' prices and
-    places; E2 leaves them out (analysis/run_all.py). Refused on an empty batch, in the demo batch
-    (which already has synthetic subletters), and if the batch already has example renters.
-    Returns how many were added.
-    """
-    from data.synthetic import example_buyers
-
-    listings = get_listings()
-    if not listings:
-        raise ValueError("load the listings first")
-    if synthetic_subletters():
-        raise ValueError("the demo batch already has synthetic subletters")
-    if example_renters():
-        raise ValueError("this batch already has example renters")
-    buyers = example_buyers(listings, n, seed=seed)
-    for b in buyers:
-        save_response(b, None)
-    return len(buyers)
-
-
-def remove_example_renters() -> int:
-    """Delete the example renters' rows; real rows are untouched. Returns how many were removed."""
-    with connect() as conn:
-        ids = [r[0] for r in conn.execute("SELECT respondent_id FROM responses")]
-        gone = [i for i in ids if EXAMPLE_ID.fullmatch(i)]
-        conn.executemany("DELETE FROM responses WHERE respondent_id = ?", [(i,) for i in gone])
-    return len(gone)
 
 
 def archive_batch() -> str | None:

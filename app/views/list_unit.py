@@ -1,8 +1,6 @@
 """Someone leaving their place lists it. The lowest rent (floor) is private and never shown to others.
 
-In a demo batch, the synthetic subletters also say what they'd pay for the new place (D-27), so the
-person can see what happens when several people want it. The time spent on the form is kept and
-stored with their round-2 answers (D-28).
+The time spent on the form is kept and stored with their round-2 answers (D-28).
 """
 
 import time
@@ -91,7 +89,6 @@ if submitted:
         )
         assert not listing_problems(listing), listing_problems(listing)  # the checks above cover every rule
         storage.save_listing(listing)
-        storage.add_synthetic_demand(listing)  # demo batches only; does nothing in a real batch
         ss.setdefault("list_seconds", time.time() - ss.list_t0)  # time to list their first place
         ss.my_listing, ss.list_adding = listing.id, False
         for key in ("list_name", "list_rent", "list_floor"):

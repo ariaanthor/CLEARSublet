@@ -3,8 +3,8 @@
     python -m analysis.market_scan [data/market_scan/listings_2026-11-30.csv]
 
 Writes results/market_scan_summary.csv and prints the same tables. It compares the sublet
-asking rents with the synthetic model's placeholders (RENT_MEDIAN, RENT_SPREAD in
-data/synthetic.py) and with the 75% floor placeholder (D-05), but never edits either.
+asking rents with the earlier rent placeholders (median $800, log spread 0.25) and with the
+75% floor placeholder (D-05).
 """
 
 from __future__ import annotations
