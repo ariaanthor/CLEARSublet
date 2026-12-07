@@ -2,7 +2,7 @@
 
 Times are targets. The live demo gets about 3½ minutes because it carries 30% of the grade. Say the lines in your own words. This is a planned conversation, not something to read aloud.
 
-`[TODO: …]` marks something only you can fill in: recruiting details. Don't fill these with made-up numbers.
+Every number here comes from the report (`report/final.tex`).
 
 **Before recording:**
 
@@ -13,7 +13,7 @@ Times are targets. The live demo gets about 3½ minutes because it carries 30% o
 
 ---
 
-## 1. The problem (0:00–1:00) · Slide 1: a GroupMe sublet post with a flood of "interested!" replies
+## 1. The problem (0:00–1:00) · Slides 1–2: title, then the GroupMe mock-up
 
 > Every spring, UIUC students who leave for the summer post the same message in every GroupMe and Discord sublet channel. Then they give the place to whoever replies first.
 >
@@ -21,7 +21,7 @@ Times are targets. The live demo gets about 3½ minutes because it carries 30% o
 >
 > My project, ClearSublet, replaces the race to reply with a market that sets fair prices. My users are UIUC students on both sides: people who need a summer place, and people leaving theirs.
 
-## 2. What exists already (1:00–2:00) · Slide 2: the related-work table, simplified to three rows
+## 2. What exists already (1:00–2:00) · Slide 3: three related works
 
 > Apps like Homey, SublettingU and Subleasier make listings easier to find and trust. But they still leave who gets the place, and at what price, to the first reply.
 >
@@ -29,7 +29,7 @@ Times are targets. The live demo gets about 3½ minutes because it carries 30% o
 >
 > Spliddit is the closest research app. It divides a fixed rent among roommates. ClearSublet is different: it clears a market between strangers, and every person leaving has a private lowest rent.
 
-## 3. The course concept (2:00–3:15) · Slide 3: the constricted-set figure (`fig_constricted_set_synthetic.png`)
+## 3. The course concept (2:00–3:15) · Slide 4: the constricted-set figure
 
 > This is the matching market from Chapter 10. Renters are on the left and places are on the right. There's an edge when the dates overlap by at least 30 days.
 >
@@ -41,7 +41,7 @@ Times are targets. The live demo gets about 3½ minutes because it carries 30% o
 >
 > I checked it against an independent solver on 500 markets, and it matched VCG prices on all 500. The textbook "raise any constricted set" rule over-priced 17% of them.
 
-## 4. Live demo (3:15–6:45) · switch to the browser
+## 4. Live demo (3:15–6:45) · Slide 5, then switch to the browser
 
 **Renter side (about 2 minutes):**
 
@@ -76,7 +76,7 @@ Times are targets. The live demo gets about 3½ minutes because it carries 30% o
 >
 > After the midterm, my grader asked whether people actually *understand* these prices and find them *fair*. So the results page asks why your price is what it is, whether typing a higher number would have raised your rent, and whether prices above the listed rent are fair. The answers are stored next to what each person was shown.
 
-## 5. Users and feedback (6:45–7:45) · Slide 5: round 1 → redesign → round 2 timeline
+## 5. Users and feedback (6:45–7:45) · Slide 6: the timeline; Slide 7: round-2 results
 
 > Round 1 had three students living in apartments. They rated the process 4 out of 5 and usability 3.5. Their complaints were about looks: monotone color, janky boxes. That gave us the blue-and-orange theme, cards, and results that lead with your own outcome.
 >
@@ -84,13 +84,13 @@ Times are targets. The live demo gets about 3½ minutes because it carries 30% o
 >
 > Rehearsing a session caught two problems: the GroupMe comparison was stacked against GroupMe, and a newly listed place had nobody competing for it.
 >
-> Recruiting was the hard part. `[TODO: one honest sentence on how recruiting went.]` With my professor's approval, I added 30 synthetic renters to the batch so participants could see real competition. They aren't marked on screen, and I treat every result from that batch as synthetic demand.
+> Recruiting was the hard part. Few people answered requests to take part, so I worked with people I could ask in person. No real valuations came in for the evaluation batch. So, with my professor's approval, I added 30 synthetic renters to the batch so participants could see real competition. They aren't marked on screen, and I treat every result from that batch as synthetic demand.
 >
-> For round 2, I ran a short version in class with ten students: five who need a place, three leaving one, and two neither. They read one worked example, where a $900 place goes for $930 because two people wanted it, and answered the comprehension and fairness questions. Between 67 and 78% got each comprehension question right. The hardest one: two of nine thought typing a higher number raises your own price, "like a normal bid." They rated the price and the procedure 4 out of 5, but prices above the listed rent only 3. Nobody used the app this round, so there's no new usability score to compare with round 1's 3.5.
+> For round 2, I ran a short version in person on my laptop with ten students: teammates from two other courses, CS 444 classmates, and my roommate. Five need a place this summer, three are leaving one, and two neither. Being people I know, they may have been a bit kind, and most are technical students. They read one worked example, where a $900 place goes for $930 because two people wanted it, and answered the comprehension and fairness questions. Between 67 and 78% got each comprehension question right. The hardest one: two of nine thought typing a higher number raises your own price, "like a normal bid." They rated the price and the procedure 4 out of 5, but prices above the listed rent only 3. Nobody used the app this round, so there's no new usability score to compare with round 1's 3.5.
 >
 > What it changed: these are planned, not built yet. Say plainly that you can pay less than your own number, show why a price rose step by step, and tell people leaving how many people want their place.
 
-## 6. Results (7:45–9:15) · Slide 6: E3 curve; Slide 7: the evaluation table
+## 6. Results (7:45–9:15) · Slide 8: E3 curve; Slide 9: the evaluation table
 
 > In simulation, first-come-first-served loses 9% of the possible value with little competition, rising to 26% at three renters per place. It's driven by constricted sets, not by date overlap.
 >
@@ -98,7 +98,7 @@ Times are targets. The live demo gets about 3½ minutes because it carries 30% o
 >
 > **What didn't work:** almost all of that gain goes to the people leaving. Every place cleared 22 to 49% above its listed rent. Renters as a group got about $1,200 against $1,700 under GroupMe, and 26 of 30 renters do worse than their GroupMe average. The market is more efficient, but a renter usually sees a higher rent. Round 2 points the same way: students mostly understood why prices rise, but prices above the listed rent were the part they accepted least.
 
-## 7. Wrap-up (9:15–10:00) · Slide 8: three takeaways
+## 7. Wrap-up (9:15–10:00) · Slide 10: three takeaways
 
 > To sum up:
 > 1. ClearSublet turns a GroupMe post into a Chapter 10 matching market with provably minimum, honest-to-report prices.
@@ -109,13 +109,17 @@ Times are targets. The live demo gets about 3½ minutes because it carries 30% o
 
 ---
 
-### Slide checklist (readable at video resolution: 24 pt minimum, one idea per slide)
+### Slides
 
-1. A GroupMe post with a pile of replies (mock it up; no real names)
-2. Three related works, one line each: "what it does / what it misses"
-3. `results/fig_constricted_set_synthetic.png`
-4. *(live demo, no slide)*
-5. Timeline: Round 1 → redesign → rehearsal → round 2, one change under each
-6. `results/e3_buyer_ratio_synthetic.png`
-7. Table: surplus, envy, match rate, renters' and leavers' shares (ClearSublet vs. GroupMe), labeled "8 real-world places, 30 synthetic renters"
-8. Three takeaways
+The deck is a Claude artifact: https://claude.ai/artifact/DivxyojtsWw36m7mnjvXGg (Share › Export downloads it as PDF or .pptx). Each slide's speaker notes hold a short version of these lines.
+
+1. Title
+2. The problem: a GroupMe mock-up (no real names) and three reasons first-reply is bad
+3. Related work: three rows, what each does and what it misses
+4. Course concept: the constricted-set figure (synthetic batch)
+5. Live demo: the four steps; switch to the browser here
+6. Users and feedback: round 1 → redesign → rehearsal → round 2, one change under each
+7. Round 2: 67–78% correct, 2 of 9 on the higher-number question, fairness 4 / 4 / 3, P03's quote
+8. Simulation (E3): FCFS loss 8.9% → 26.4% as competition grows
+9. Evaluation table: 8 real-world places, 30 synthetic renters
+10. Three takeaways

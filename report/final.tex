@@ -31,7 +31,7 @@
 \begin{abstract}
 Students who sublet over the summer post one message across GroupMe and Discord and give the place to whoever replies first, regardless of who values it most.
 ClearSublet replaces this first-come-first-served (FCFS) process with the bipartite matching market of Easley and Kleinberg~\cite{easley2010networks}: places and renters are linked when their dates overlap, and the Demange--Gale--Sotomayor (DGS) ascending auction~\cite{demange1986multi} computes market-clearing prices and an assignment.
-I built a market engine that lands exactly on the minimum clearing prices (equal to VCG prices) on 500 of 500 test markets, and a plain-language web app, redesigned twice from user feedback, that a person can finish in a few minutes.
+I built a market engine that lands exactly on the minimum clearing prices (equal to VCG prices) on 500 of 500 test markets, and a plain-language web app, redesigned twice after user feedback and the grader's notes, meant to be finished in a few minutes.
 In simulation FCFS loses 9--26\% of achievable surplus, more as competition grows.
 On a batch of 8 summer-2027 places drawn from public UIUC sublet posts and 30 synthetic renters, FCFS loses 33\% of surplus, but nearly all of the gain goes to the people leaving their places and 26 of 30 renters expect less than under GroupMe.
 In round 2, ten students read a worked example; 67--78\% of those who answered got each comprehension question right, but they rated prices above the listed rent only 3 of 5 for fairness.
@@ -63,7 +63,7 @@ And students will not learn to bid, so the mechanism has to be as simple as fill
 (1) A market engine whose prices match independently computed VCG prices on 500 of 500 markets (Section~\ref{sec:analysis}).
 (2) A Streamlit app with a start screen that asks which side you are on, a one-place-per-screen valuation, and results that lead with ``You got Place 3 for \$787 a month'' and one sentence on why, written at about a grade-7 reading level (Section~\ref{sec:design}).
 (3) Experiments on what drives the FCFS loss, and an evaluation on a batch of real-world places (Sections~\ref{sec:analysis} and~\ref{sec:evaluation}).
-(4) Two rounds of user feedback and the redesigns they caused (Section~\ref{sec:users}).
+(4) Two rounds of user feedback with 13 people in all: the redesign round 1 caused, and the changes round 2 calls for (Section~\ref{sec:users}).
 
 %% ---------------------------------------------------------------------------
 \section{Related Work}
@@ -328,15 +328,16 @@ Rehearsing a session exposed two problems that would have biased round 2: a rent
 I switched the GroupMe comparison to 1,000 random reply orders and added a batch with enough renters to compete.
 
 \textbf{Recruiting, and the example renters.}
-Recruiting was hard: \todo{say briefly how recruiting went (channels tried, response rate), as you experienced it}.
-With few real respondents, no place would ever be contested, so nobody could see the case the grader asked about.
+Recruiting was hard: few people responded to requests to take part, so both rounds drew on people I could ask in person (round 2's sources are below).
+No real valuations came in for the evaluation batch, and with only a handful of real renters no place would ever be contested, so nobody could see the case the grader asked about.
 With the instructor's approval, I added 30 synthetic renters to the batch, drawn from the value model above (listed rent times a personal budget and a per-place taste factor).
-They take part in the market like anyone else and are not marked on participant screens, so they change real participants' prices and places.
+They take part in the market like anyone else and are not marked on participant screens, so they would change a real participant's price and place.
 Everything reported in Section~\ref{sec:evaluation} for this batch is therefore a property of synthetic demand on real-world places, and I say so wherever it appears.
 
 \textbf{Round 2: understanding and fairness.}
 The app asks its round-2 questions on the Results page, about each person's own price.
-Too few people could come to an in-person session for that, so I ran round 2 in class on my laptop with a shorter version built around one worked example instead.
+Too few people could come to a full session for that, so I ran round 2 in person on my laptop with a shorter version built around one worked example instead.
+The ten participants were six members of my teams in two other courses (the final project in CS~444, Deep Learning for Computer Vision, and the BAI~591 seminar), three CS~444 classmates, and my roommate.
 Two places are listed at \$900 and \$850; Jordan would pay up to \$1,050 for the first, and Riley up to \$980 for the first or \$900 for the second.
 ClearSublet gives Jordan the first place for \$930 and Riley the second for \$850, which are the DGS prices.
 After the same disclosure as the app, ten students read how ClearSublet works and this example.
@@ -348,7 +349,7 @@ One person (P07) skipped everything but the GroupMe item, so most items have $n=
 Because nobody used the app, there is no UMUX-Lite, no completion time, and no rating of a person's own price.
 
 \begin{table}[t]
-  \caption{Round 2 (in class, worked example). Comprehension: correct of those who answered; ``Not sure'' counts as wrong. Ratings: 1 = strongly disagree, 5 = strongly agree.}
+  \caption{Round 2 (in person, worked example, $n=10$). Comprehension: correct of those who answered; ``Not sure'' counts as wrong. Ratings: 1 = strongly disagree, 5 = strongly agree.}
   \label{tab:round2}
   \small
   \begin{tabularx}{\columnwidth}{@{}Lrr@{}}
@@ -450,7 +451,7 @@ Round 2 ran at the end of the term, so these are planned changes; none is built 
 I scanned public UIUC sublet pages on 30 November 2026 (41 sublet posts and 18 verified landlord asking rents) and drafted 8 places open for summer 2027 from them, from a \$750 room at Campus Circle to a \$1,275 studio on Healey Street.
 The people who posted them did not take part, so their floors are the 75\% default.
 The renters are the 30 synthetic example renters; all of them can use all 8 places, so the graph is complete and 3.75 renters compete for each place.
-\todo{If real valuations are added, report them here separately from the synthetic renters.}
+No real valuations were collected for this batch, so it contains no real renters.
 
 \textbf{Results.}
 Table~\ref{tab:metrics} gives the numbers.
@@ -469,14 +470,15 @@ Round 2 cannot say whether renters who lose under ClearSublet rate it less fair,
 
 \textbf{Threats to validity.}
 The renters in the evaluation batch are synthetic, so the surplus, envy, and price results describe the mechanism on real-world places under an assumed value model, not real demand; their windows were drawn so that every renter fits every place, which maximizes competition.
-Round 2 measured understanding of one worked example, not of a person's own result in the app; ten classmates is a small convenience sample, I recorded their answers myself, and an example can be easier to follow than one's own price.
+Round 2 measured understanding of one worked example, not of a person's own result in the app.
+Its ten participants are a small convenience sample of my teammates, classmates and roommate, who may have been inclined to answer kindly; most are technical students (one recognized ``a second-price-ish auction''), so comprehension may be higher than among typical subletters; and I recorded their answers myself.
 Valuations are hypothetical, the samples are small and drawn by convenience and referral, and truthfulness covers renters only: a person leaving could overstate their floor.
 Batching makes everyone wait in a market where offers expire quickly.
 
 %% ---------------------------------------------------------------------------
 \section{Conclusion}
 ClearSublet turns the GroupMe sublet post into a Chapter~10 matching market.
-The engine reaches minimum clearing prices, the app takes a first-time user from ``I need a place'' to a price and its reason on a few plain screens, and on real-world places it recovers a third of the surplus that FCFS loses.
+The engine reaches minimum clearing prices, the app is built to take a first-time user from ``I need a place'' to a price and its reason on a few plain screens, and on real-world places it recovers a third of the surplus that FCFS loses.
 The cost is distributional: in a crowded market most of that surplus goes to the people leaving, and most renters pay more than a lucky GroupMe reply would have cost them.
 In round 2, most students understood why a price rose, but understanding was not acceptance: prices above the listed rent were the least accepted part, and two of nine still believed a higher number raises your own price.
 A deployment would need real demand from a full sublet season, and perhaps a design that returns some surplus to renters, such as a cap on how far above the listed rent a price may rise.
