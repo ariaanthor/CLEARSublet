@@ -63,7 +63,7 @@ And students will not learn to bid, so the mechanism has to be as simple as fill
 (1) A market engine whose prices match independently computed VCG prices on 500 of 500 markets (Section~\ref{sec:analysis}).
 (2) A Streamlit app with a start screen that asks which side you are on, a one-place-per-screen valuation, and results that lead with ``You got Place 3 for \$787 a month'' and one sentence on why, written at about a grade-7 reading level (Section~\ref{sec:design}).
 (3) Experiments on what drives the FCFS loss, and an evaluation on a batch of real-world places (Sections~\ref{sec:analysis} and~\ref{sec:evaluation}).
-(4) Two rounds of user feedback with 13 people in all: the redesign round 1 caused, and the changes round 2 calls for (Section~\ref{sec:users}).
+(4) Two rounds of user feedback, with 3 and then 10 people: the redesign round 1 caused, and the changes round 2 calls for (Section~\ref{sec:users}).
 
 %% ---------------------------------------------------------------------------
 \section{Related Work}
@@ -346,7 +346,9 @@ The wording follows the app's own questions.
 I transcribed their answers under codes P01--P10, without names.
 Five said they needed a place this summer, three were leaving one, and two neither; five had sublet before.
 One person (P07) skipped everything but the GroupMe item, so most items have $n=9$.
-Because nobody used the app, there is no UMUX-Lite, no completion time, and no rating of a person's own price.
+Each person also tried the final app on my laptop, freely and without a task.
+Most simply said they liked it; my roommate and the teammates who had used the pre-midterm version said it was much improved, which is the only comparison with round 1.
+I did not record what they did on screen or score usability, so there is no UMUX-Lite, no completion time, and no rating of a person's own price.
 
 \begin{table}[t]
   \caption{Round 2 (in person, worked example, $n=10$). Comprehension: correct of those who answered; ``Not sure'' counts as wrong. Ratings: 1 = strongly disagree, 5 = strongly agree.}
@@ -442,7 +444,7 @@ Round 2 ran at the end of the term, so these are planned changes; none is built 
       Cost of the form (G3) &
       5-minute target &
       Median under 5 min &
-      Not measured (nobody used the app in round 2) \\
+      Not measured (round 2 tried the app freely, untimed) \\
     \bottomrule
   \end{tabularx}
 \end{table*}
@@ -470,7 +472,7 @@ Round 2 cannot say whether renters who lose under ClearSublet rate it less fair,
 
 \textbf{Threats to validity.}
 The renters in the evaluation batch are synthetic, so the surplus, envy, and price results describe the mechanism on real-world places under an assumed value model, not real demand; their windows were drawn so that every renter fits every place, which maximizes competition.
-Round 2 measured understanding of one worked example, not of a person's own result in the app.
+Round 2 measured understanding of one worked example, not of a person's own result in the app; participants did try the app, but freely and unrecorded, so their praise of it is informal.
 Its ten participants are a small convenience sample of my teammates, classmates and roommate, who may have been inclined to answer kindly; most are technical students (one recognized ``a second-price-ish auction''), so comprehension may be higher than among typical subletters; and I recorded their answers myself.
 Valuations are hypothetical, the samples are small and drawn by convenience and referral, and truthfulness covers renters only: a person leaving could overstate their floor.
 Batching makes everyone wait in a market where offers expire quickly.
