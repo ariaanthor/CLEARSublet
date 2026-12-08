@@ -6,10 +6,17 @@ Every number here comes from the report (`report/final.tex`).
 
 **Before recording:**
 
-1. Run `streamlit run app/streamlit_app.py`.
-2. Open the admin tab at `http://localhost:8501/?admin=1` and make sure Results is **open**.
-3. Keep the participant tab on the start screen.
-4. Have the slides in the checklist at the end ready in another window.
+1. **Record on a copy of the database**, never the real one. Everything you type in the demo is saved, and a demo renter or place would end up in the batch. From the repo root in PowerShell:
+   ```powershell
+   Copy-Item data\responses\clearsublet.db data\responses\demo.db -Force
+   $env:CLEARSUBLET_DB = "data\responses\demo.db"; .venv\Scripts\streamlit.exe run app/streamlit_app.py
+   ```
+   For a clean retake, stop the app (Ctrl+C) and run both lines again. When you're done recording, close that PowerShell window, so the app goes back to the real database.
+2. Open the admin tab at `http://localhost:8501/?admin=1` and tap **Open results**. It's closed in your database.
+3. Keep the participant tab (`http://localhost:8501`) on the start screen.
+4. Have the slides in another window.
+
+Dry run on a copy (2026-12-07): default dates, **$1,100 for Place 1** (The Rive), "I don't want this place" for the other seven → "You got Place 1 for $1,021 a month. 16 people wanted this place…", and GroupMe "about 2 times out of 10". Other amounts give other results, so practise the exact numbers you'll use.
 
 ---
 
@@ -49,16 +56,16 @@ Every number here comes from the report (`report/final.tex`).
 > *(Tap "I want to rent a place for the summer.")*
 >
 > First, just my dates. Places that don't fit are hidden, so I only answer what matters.
-> *(Set May 15 to July 31 → Next.)*
+> *(Keep the default dates, May 15 to August 15 → Next. "8 places fit your dates.")*
 >
 > Now one place per screen, with one question: the most I'd pay each month. This screen is the result of my second redesign. Round 1 said the old single page looked janky and like a prototype, and I wanted someone who rarely uses a computer to manage it. The box starts blank on purpose, so I'm not anchoring anyone. This tip explains why being honest is safe.
-> *(Type amounts for 2–3 places, and tap "I don't want this place" for one.)*
+> *(Type $1,100 for Place 1, then tap "I don't want this place" for the other seven. Point at the tip: "You will never pay more than the number you type" — two of nine round-2 students missed exactly this.)*
 >
 > A check screen. I can change anything, then send.
 > *(Tap "Send my answers.")*
 >
 > And the result leads with *my* outcome: which place I got and for how much, plus one sentence on why.
-> *(Read the sentence on screen, e.g. "N people wanted this place, so its price went up…")*
+> *(Read it: "You got Place 1 for $1,021 a month. 16 people wanted this place, so its price went up until only one still did." Point out: I typed $1,100 but pay $1,021.)*
 >
 > That sentence comes straight from the constricted set that raised the price. This is where the network concept shows up for the user.
 >
@@ -69,10 +76,11 @@ Every number here comes from the report (`report/final.tex`).
 > *(Tap "Start the next person" → "I'm leaving my place.")*
 >
 > Someone leaving lists their place: dates, listed rent, and a lowest rent that only they ever see. It works as a reserve price, so ClearSublet will never rent their place for less.
+> *(Fill it in and tap "Add my place". Stop at "Your place is added". Don't tap "See what happened to my place": nobody has bid on a place listed this late, so it shows "did not get rented".)*
 
 **Questions (about 30 seconds):**
 
-> *(Scroll to the questions on the results page.)*
+> *(Do this on the renter's results page, right after the GroupMe line and before "Start the next person": scroll down to the questions. Then do the leaver side.)*
 >
 > After the midterm, my grader asked whether people actually *understand* these prices and find them *fair*. So the results page asks why your price is what it is, whether typing a higher number would have raised your rent, and whether prices above the listed rent are fair. The answers are stored next to what each person was shown.
 
