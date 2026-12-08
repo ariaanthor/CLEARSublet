@@ -1,7 +1,8 @@
 """Score the chat-administered round-2 responses (surveys/round2_async.md).
 
-These people answered questions about one worked example and did not use the app, so they are
-scored and reported apart from the in-app round 2 (analysis/round2.py), and have no UMUX-Lite.
+These people answered questions about one worked example (they tried the app only informally,
+unrecorded), so they are scored and reported apart from the in-app round 2 (analysis/round2.py),
+and have no UMUX-Lite.
 A skipped item is left out of that item's n; "Not sure" counts as wrong.
 
     python -m analysis.round2_chat [path/to/round2_chat.csv]

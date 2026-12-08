@@ -10,15 +10,18 @@ Today, students subletting over the summer post in GroupMe or Discord and take w
 clearsublet/   market.py (data model, overlap graph)  dgs.py  vcg.py  fcfs.py  metrics.py  explain.py  config.py
 app/           streamlit_app.py  ui.py (all participant wording)  storage.py  participant.py  questionnaire.py
                views/ (start, list_unit, value_batch, results, admin)
-surveys/       Google Form drafts (rent survey, contact sign-up) and the round-2 session script
+surveys/       Google Form drafts (rent survey, contact sign-up), the round-2 session script, and
+               round2_async.md (the worked-example questionnaire used for round 2)
 data/          listings.csv (real listings, hand-entered)  calibrate_rents.py  responses/ (git-ignored)
-analysis/      run_all.py  experiments.py  round2.py  plots.py
+               market_scan/ (public UIUC listing scan, 2026-11-30, and the draft summer-2027 batch)
+analysis/      run_all.py  experiments.py  round2.py  round2_chat.py  market_scan.py  plots.py
 results/       figures (PNG) + one CSV per figure
 tests/         pytest suite + fixtures/
 DECISIONS.md   design decisions and what each traces to
 FEEDBACK.md    pilot session log
-MIDTERM_PLAN.md
-report/        main.tex (ACM CHI style), references.bib, figures/, README
+MIDTERM_PLAN.md, FINAL_PLAN.md
+report/        final.tex (final report), main.tex (midterm), references.bib, figures/,
+               presentation_script.md, README
 ```
 
 ## Setup (Windows, PowerShell)
@@ -63,13 +66,38 @@ python -m data.calibrate_rents data/responses/rent_survey.csv
 
 It writes aggregates to `results/rent_survey_summary.csv` and prints the fitted rent median and spread (D-26).
 
+Public listing scan (writes `results/market_scan_summary.csv`):
+
+```powershell
+python -m analysis.market_scan
+```
+
+Round 2 as run (in person, worked example; reads `data/responses/round2_chat.csv`, anonymized as P01–P10, and writes `results/r2_chat_*`):
+
+```powershell
+python -m analysis.round2_chat
+```
+
+Report (run in `report/`; tectonic reruns LaTeX and BibTeX itself):
+
+```powershell
+tectonic final.tex
+```
+
+To demo or practise without writing to the real batch, point the app at a copy of the database:
+
+```powershell
+Copy-Item data\responses\clearsublet.db data\responses\demo.db -Force
+$env:CLEARSUBLET_DB = "data\responses\demo.db"; streamlit run app/streamlit_app.py
+```
+
 ## Status
 
 | Milestone | State |
 |---|---|
 | M1 engine (DGS, VCG check, FCFS, metrics) | Done. DGS prices equal VCG prices on 500 random instances. |
-| M2 data | `listings.csv` has a header only, waiting for real listings. |
+| M2 data | A public scan of 41 UIUC sublet posts and 18 landlord rents (`data/market_scan/`, D-29) gave the 8 summer-2027 places of the evaluation batch. No real renter valuations came in, so the batch's renters are 30 example renters (D-30). `listings.csv` itself has a header only. |
 | M3 app | Done. Redesigned for first-time users after feedback round 1 (D-20), then for a middle-school reading level and little computer experience (D-22, D-23): a start screen that asks the side, a step-by-step valuation with a check screen, results that lead with "You got Place 3 for $787 a month" and why, and the round-2 questionnaire stored next to each person's gain (D-24). `tests/test_readability.py` keeps the wording near grade 7 (D-25). Amount boxes start blank with no quick-picks (D-07). |
-| M4 analysis | E1, E3, E4 and the simulated pilot were run on synthetic markets; their outputs stay in `results/`, but the generator code was removed (D-31). Real E2 runs once the pilot database exists (D-16). |
-| Pilot | Local, in person (D-08). Round 1 done (3 participants, FEEDBACK.md); it led to the interface redesign in D-20. Round 2 (understanding and fairness) uses random reply orders for the GroupMe comparison (D-27): script in `surveys/round2_session_script.md`. The remote rent survey and contact form are drafted in `surveys/` (D-21). |
-| Report | Midterm version in `report/` (5-page body), with app screenshots in `report/figures/`. Section 5 reports feedback round 1 and the redesign it led to. |
+| M4 analysis | E1, E3, E4 and the simulated pilot were run on synthetic markets; their outputs stay in `results/*_synthetic*`, but the generator code was removed (D-31), so they can't be re-run from this repo. E2 on the evaluation batch (8 places, 30 example renters) is in the final report. |
+| Pilot | Local, in person (D-08). Round 1 done (3 participants, FEEDBACK.md); it led to the interface redesign in D-20. Round 2 done (10 participants, in person): a worked example with the comprehension and fairness questions (`surveys/round2_async.md`, scored by `analysis/round2_chat.py`); each person also tried the app freely, unrecorded. |
+| Report | Final report in `report/final.tex` (ACM single-column, 11 pages); the midterm is `report/main.tex`. |

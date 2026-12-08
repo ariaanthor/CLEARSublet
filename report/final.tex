@@ -1,9 +1,9 @@
-%% ClearSublet: CS 470 final report (ACM CHI style, two-column sigconf). DRAFT.
+%% ClearSublet: CS 470 final report (ACM CHI style, single-column manuscript). DRAFT.
 %% Built from main.tex (the midterm report). Compile like main.tex: `tectonic final.tex` in this folder.
 %% Figures load from ../results/ (or copy them into figures/).
 %% \todo{...} prints red placeholder text. Every \todo marks a number or fact that needs real data
 %% (round 2, the valuation survey) or the author's confirmation; nothing behind a \todo was invented.
-\documentclass[sigconf,nonacm]{acmart}
+\documentclass[manuscript,nonacm]{acmart}
 
 \usepackage{subcaption}
 \usepackage[ruled,vlined]{algorithm2e}
@@ -62,7 +62,7 @@ And students will not learn to bid, so the mechanism has to be as simple as fill
 \textbf{What I built.}
 (1) A market engine whose prices match independently computed VCG prices on 500 of 500 markets (Section~\ref{sec:analysis}).
 (2) A Streamlit app with a start screen that asks which side you are on, a one-place-per-screen valuation, and results that lead with ``You got Place 3 for \$787 a month'' and one sentence on why, written at about a grade-7 reading level (Section~\ref{sec:design}).
-(3) Experiments on what drives the FCFS loss, and an evaluation on a batch of real-world places (Sections~\ref{sec:analysis} and~\ref{sec:evaluation}).
+(3) Experiments on what drives the FCFS loss, and an evaluation on real-world places with synthetic renters checked against a public scan (Sections~\ref{sec:analysis} and~\ref{sec:evaluation}).
 (4) Two rounds of user feedback, with 3 and then 10 people: the redesign round 1 caused, and the changes round 2 calls for (Section~\ref{sec:users}).
 
 %% ---------------------------------------------------------------------------
@@ -306,6 +306,13 @@ Across 1,600 markets the gap was 6\% where no price rose above its floor and 18\
 Sparse date overlap splits the graph into small components with fewer contested places, but also lets DGS house renters at prices between floor and listed rent that FCFS turns away, and the two effects offset.
 Raising floors to 100\% of listed rent (E4) raised the gap from 15.9\% to 24.0\%, so the advantage is not an artifact of pricing below listed rent.
 
+\subsection{What the analysis shows on real data}
+Two parts of the analysis rest on real data.
+The places side of the evaluation batch is real (Section~\ref{sec:evaluation}): its 8 listings, their rents, and the 75\% floor all come from a public scan of UIUC sublet posts.
+The renters' side is not, because no real valuations came in, so the network results there describe real places under model demand.
+The analysis on real people is round 2 (Section~\ref{sec:users}): 67--78\% of ten students understood why a price rises, but prices above the listed rent got a median fairness of only 3 of 5.
+That is the same weak point the batch predicts, since every place there cleared 22--49\% above its listed rent: the constricted sets that make DGS efficient are also what push prices above the rent people expect.
+
 %% ---------------------------------------------------------------------------
 \section{Users and Feedback}
 \label{sec:users}
@@ -449,15 +456,22 @@ Round 2 ran at the end of the term, so these are planned changes; none is built 
   \end{tabularx}
 \end{table*}
 
+\textbf{What is real and what is not.}
+The places side of the market is real: 8 listings drafted from a public scan of 41 UIUC sublet posts and 18 verified landlord rents, with floors set from the scan's median sublet ask (75\% of lease rent).
+The renters' side is not: no real valuations came in, so the 30 renters are drawn from the value model of Section~\ref{sec:analysis}.
+Rounds 1 and 2 are the real-user data on how people read and judge the prices (Section~\ref{sec:users}).
+The value model was fixed before the scan, so the scan works as an out-of-sample check on it: real room sublets had a median of \$800 and a log-spread of 0.25, matching the model's placeholders, and real asks sat at a median 75\% of lease rent, matching the default floor.
+
 \textbf{The evaluation batch.}
 I scanned public UIUC sublet pages on 30 November 2026 (41 sublet posts and 18 verified landlord asking rents) and drafted 8 places open for summer 2027 from them, from a \$750 room at Campus Circle to a \$1,275 studio on Healey Street.
 The people who posted them did not take part, so their floors are the 75\% default.
 The renters are the 30 synthetic example renters; all of them can use all 8 places, so the graph is complete and 3.75 renters compete for each place.
-No real valuations were collected for this batch, so it contains no real renters.
 
 \textbf{Results.}
 Table~\ref{tab:metrics} gives the numbers.
-ClearSublet created \$5,400 a month against an FCFS mean of \$3,592 (5th--95th percentile \$2,961--\$4,357), a gap of 33.5\%, above the E3 curve's 26\% at 3 renters per place, as the higher competition predicts.
+ClearSublet created \$5,400 a month against an FCFS mean of \$3,592 (5th--95th percentile \$2,961--\$4,357), a gap of 33.5\%.
+That is in line with the E3 curve, which rises from 9\% to 26\% over 0.5--3 renters per place: with 3.75 renters per place and a complete graph, this batch sits past the curve's top end, so the size of the gap follows how crowded it is.
+I did not re-draw the renters, so the exact figure belongs to this one draw.
 DGS left nobody envious, against 24 of 30 under FCFS.
 Both mechanisms house 8 people, since there are only 8 places.
 DGS took 211 rounds; every place ended contested and cleared 22--49\% above its listed rent.
@@ -480,7 +494,7 @@ Batching makes everyone wait in a market where offers expire quickly.
 %% ---------------------------------------------------------------------------
 \section{Conclusion}
 ClearSublet turns the GroupMe sublet post into a Chapter~10 matching market.
-The engine reaches minimum clearing prices, the app is built to take a first-time user from ``I need a place'' to a price and its reason on a few plain screens, and on real-world places it recovers a third of the surplus that FCFS loses.
+The engine reaches minimum clearing prices, the app is built to take a first-time user from ``I need a place'' to a price and its reason on a few plain screens, and on real-world places with model renters it recovers a third of the surplus that FCFS loses.
 The cost is distributional: in a crowded market most of that surplus goes to the people leaving, and most renters pay more than a lucky GroupMe reply would have cost them.
 In round 2, most students understood why a price rose, but understanding was not acceptance: prices above the listed rent were the least accepted part, and two of nine still believed a higher number raises your own price.
 A deployment would need real demand from a full sublet season, and perhaps a design that returns some surplus to renters, such as a cap on how far above the listed rent a price may rise.
